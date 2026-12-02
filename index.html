@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<!-- BATTAL NET V122 -->
+<!-- BATTAL NET V125 -->
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#090909">
-<title>BATTAL NET V122 | بطال نت</title>
+<title>BATTAL NET V125 | بطال نت</title>
 <style>
 :root{--bg:#080909;--panel:#121313;--gold:#c6a45b;--gold2:#9e8248;--text:#f3f0e8;--muted:#aaa596;--line:#393326;--green:#82bd91;--red:#d47d72}
 .offer-countdown{display:inline-block;margin-top:5px;padding:3px 8px;border-radius:8px;background:rgba(198,164,91,.14);color:var(--gold);font-size:12px;font-weight:700}
@@ -295,12 +295,12 @@ style="display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight
 
 <div class="card" style="margin:12px 0"><h3 style="color:var(--gold);margin-top:0">النسخ الاحتياطي</h3><p class="muted">إنشاء النسخ السحابية واستعراضها واستعادتها.</p><button type="button" onclick="closeAppSettings();openCloudBackups()">☁️ النسخ الاحتياطي السحابي</button></div>
 <div class="card" style="margin:12px 0"><h3 style="color:var(--gold);margin-top:0">تخصيص الفاتورة</h3><p class="muted">تعديل تصميم الفاتورة وحقولها وألوانها وشعارها.</p><button type="button" onclick="closeAppSettings();openInvoiceSettings()">⚙️ إعدادات الفاتورة</button></div>
-<div class="card" style="margin:12px 0"><h3 style="color:var(--gold);margin-top:0">الأجهزة المسجلة دخول</h3><p class="muted">عرض الأجهزة التي سجلت الدخول إلى حساب BATTAL NET.</p><button type="button" onclick="openRegisteredDevices()">📱 عرض الأجهزة المسجلة</button></div>
+
 <div class="card" style="margin:12px 0"><h3 style="color:var(--gold);margin-top:0">الملف الشخصي</h3><p class="muted">صورة الحساب والبريد الإلكتروني وكلمة المرور.</p><button type="button" onclick="closeAppSettings();openProfile()">👤 فتح الملف الشخصي</button></div>
 <div class="card" style="margin:12px 0"><h3 style="color:var(--gold);margin-top:0">أدوات المشتركين والبيانات</h3><p class="muted">تصدير الأرقام والنسخ الاحتياطية والاستيراد والتقارير.</p><div class="toolbar"><button type="button" onclick="exportWhatsAppContacts()">👥 تصدير أرقام واتساب</button><button type="button" onclick="exportNewWhatsAppContacts()">🆕 واتساب جديد</button><button type="button" onclick="exportCsv()">تصدير CSV</button><button type="button" onclick="exportJson()">نسخ احتياطي محلي</button><button class="primary" type="button" onclick="closeAppSettings();openCloudBackups()">☁️ النسخ الاحتياطي السحابي</button><button type="button" onclick="document.getElementById('importFile').click()">استيراد نسخة</button><input id="importFile" type="file" accept=".json" hidden onchange="importJson(event)"></div></div>
 <div class="card" style="margin:12px 0"><h3 style="color:var(--gold);margin-top:0">سعر صرف السوق</h3><p class="muted">تحديث سعر السوق أو إدخال سعر يدوي عند الحاجة. المصدر الأساسي: ليرتي – حلب، مع مصدر احتياطي عند تعذّر الاتصال.</p><div class="toolbar"><button type="button" class="primary" onclick="refreshMarketRate()">🔄 تحديث سعر السوق الآن</button><button type="button" onclick="manualRate()">تعديل السعر يدوياً</button></div></div>
 </div></div>
-<div class="modal" id="registeredDevicesModal"><div class="modalbox"><div class="modalhead"><h2>الأجهزة المسجلة دخول</h2><button type="button" onclick="closeRegisteredDevices()">إغلاق</button></div><div class="card" style="margin:12px 0"><p style="margin:0">لا يتوفر حالياً سجل سحابي سابق للأجهزة في قاعدة البيانات، لذلك لا يمكن عرض جميع الأجهزة أو تواريخ دخولها بدقة في هذه النسخة. لن نعرض الجهاز الحالي على أنه جميع الأجهزة، ولن نخترع سجلات غير موجودة.</p><p class="muted" style="margin-bottom:0">يمكن تفعيل التسجيل السحابي للأجهزة بعد تجهيز جدول آمن وربطه بحسابك، وعندها يبدأ جمع بيانات الدخول وآخر فتح للتطبيق.</p></div></div></div>
+
 <div class="modal" id="invoiceSettingsModal"><div class="modalbox"><div class="modalhead"><h2>إعدادات الفاتورة</h2><button type="button" onclick="closeInvoiceSettings()">إغلاق</button></div><hr style="border-color:var(--line);margin:20px 0"><h3 style="color:var(--gold)">إعدادات وتحكم كامل بالفاتورة</h3>
 <div class="formgrid">
 <div class="field"><label>اسم الجهة / الشركة</label><input id="invoiceBrand"></div>
@@ -1016,7 +1016,7 @@ function exportJson(){
  const data={format:'BATTAL_NET_FULL_BACKUP',version:1,createdAt:new Date().toISOString(),app:'BATTAL NET V54 CLOUD',storage};
  download(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),'battal-net-full-backup.json');
 }
-function openRegisteredDevices(){closeAppSettings();document.getElementById('registeredDevicesModal').classList.add('open')}function closeRegisteredDevices(){document.getElementById('registeredDevicesModal').classList.remove('open')}
+
 function openAppSettings(){document.getElementById('appSettingsModal').classList.add('open')}function closeAppSettings(){document.getElementById('appSettingsModal').classList.remove('open')}function openStaffManagementPreview(){closeAppSettings();document.getElementById('staffManagementPreviewModal').classList.add('open')}function closeStaffManagementPreview(){document.getElementById('staffManagementPreviewModal').classList.remove('open')}
 // ===== BATTAL NET V93 DRAFT: cloud backups =====
 function cloudBackupPayload(){
