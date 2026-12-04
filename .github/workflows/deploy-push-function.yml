@@ -20,6 +20,8 @@ jobs:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           FCM_WEBHOOK_SECRET: ${{ secrets.FCM_WEBHOOK_SECRET }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          RESEND_FROM: ${{ secrets.RESEND_FROM }}
         run: |
           test -n "$SUPABASE_ACCESS_TOKEN"
           test -n "$FIREBASE_SERVICE_ACCOUNT"
@@ -27,4 +29,10 @@ jobs:
           supabase secrets set --project-ref qedanudqlitxjzmmsico \
             FIREBASE_SERVICE_ACCOUNT="$FIREBASE_SERVICE_ACCOUNT" \
             FCM_WEBHOOK_SECRET="$FCM_WEBHOOK_SECRET"
+          if [ -n "$RESEND_API_KEY" ]; then
+            supabase secrets set --project-ref qedanudqlitxjzmmsico RESEND_API_KEY="$RESEND_API_KEY"
+          fi
+          if [ -n "$RESEND_FROM" ]; then
+            supabase secrets set --project-ref qedanudqlitxjzmmsico RESEND_FROM="$RESEND_FROM"
+          fi
           supabase functions deploy notify-new-complaint --project-ref qedanudqlitxjzmmsico
