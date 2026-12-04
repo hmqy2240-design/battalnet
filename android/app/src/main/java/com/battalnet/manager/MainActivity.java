@@ -21,8 +21,23 @@ public class MainActivity extends Activity {
         super.onCreate(state);
         getWindow().setStatusBarColor(Color.rgb(9,9,9));
         getWindow().setNavigationBarColor(Color.BLACK);
+        // Prefer the highest refresh rate supported by the device display (up to 120Hz or higher).
+        if (Build.VERSION.SDK_INT >= 23) {
+            try {
+                android.view.Display display = getWindowManager().getDefaultDisplay();
+                android.view.Display.Mode[] modes = display.getSupportedModes();
+                float bestRate = display.getRefreshRate();
+                for (android.view.Display.Mode mode : modes) {
+                    if (mode.getRefreshRate() > bestRate) bestRate = mode.getRefreshRate();
+                }
+                getWindow().setPreferredRefreshRate(bestRate);
+            } catch (Exception ignored) {}
+        }
         createChannel();
         webView=new WebView(this);
+        if (Build.VERSION.SDK_INT >= 26) {
+            webView.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, true);
+        }
         setContentView(webView);
         webView.addJavascriptInterface(new NativeAlerts(this),"AndroidNotifications");
         WebSettings s=webView.getSettings();
