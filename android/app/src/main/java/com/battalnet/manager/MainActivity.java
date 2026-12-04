@@ -8,6 +8,8 @@ import android.net.Uri;
 import android.os.*;
 import android.webkit.*;
 import android.graphics.Color;
+import org.json.JSONObject;
+import com.google.firebase.messaging.FirebaseMessaging;
 
 public class MainActivity extends Activity {
     private static final String HOME="https://hmqy2240-design.github.io/battalnet/";
@@ -49,6 +51,10 @@ public class MainActivity extends Activity {
                   "'شكوى جديدة · BATTAL NET','طلب '+(r.request_code||'')+' من '+(r.subscriber_name||'مشترك')+' — '+(r.request_type||'شكوى')," +
                   "'complaint-'+(r.id||Date.now()));}catch(e){}};window.__bnHook=true;}})();",null);
                 askPermission();
+                FirebaseMessaging.getInstance().getToken().addOnSuccessListener(token -> {
+                    String quoted = JSONObject.quote(token);
+                    v.evaluateJavascript("if(window.BattalNetSetFcmToken){window.BattalNetSetFcmToken("+quoted+");}", null);
+                });
             }
             @Override public void onReceivedSslError(WebView v,SslErrorHandler h,android.net.http.SslError e){h.cancel();}
         });
