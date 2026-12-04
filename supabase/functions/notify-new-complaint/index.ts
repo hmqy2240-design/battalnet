@@ -224,7 +224,7 @@ Deno.serve(async (req) => {
       pushReason = safeMessage;
     }
 
-    const deliveryStatus = pushSent > 0 && pushFailed === 0 ? "sent" : pushSent > 0 ? "partial" : tokensFound === 0 ? "no_devices" : "failed";
+    const deliveryStatus = pushSent > 0 && pushFailed === 0 ? "sent" : pushSent > 0 ? "partial" : pushReason === "no_registered_devices" ? "no_devices" : "failed";
     console.info(JSON.stringify({ event: "complaint_webhook_finished", delivery_status: deliveryStatus, tokens_found: tokensFound, push_sent: pushSent, push_failed: pushFailed, push_reason: pushReason }));
     return new Response(JSON.stringify({
       delivery_status: deliveryStatus,
