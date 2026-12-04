@@ -23,21 +23,32 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      # Preserve the Android debug signing key between builds so updates
+      # can be installed over the previous APK instead of requiring reinstall.
+      - name: Restore persistent Android signing key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: battal-net-android-debug-signing-key-v1
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
 
-      - name: Build debug APK
+      - name: Build APK
         run: gradle --no-daemon :app:assembleDebug
         working-directory: android
         env:
           GITHUB_RUN_NUMBER: ${{ github.run_number }}
 
+      - name: Verify APK exists
+        run: test -s android/app/build/outputs/apk/debug/app-debug.apk
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: battal-net-apk-test-${{ github.run_number }}
+          name: battal-net-apk-${{ github.run_number }}
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 30
