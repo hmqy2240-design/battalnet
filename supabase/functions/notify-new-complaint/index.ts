@@ -127,7 +127,7 @@ Deno.serve(async (req) => {
               token,
               notification: { title, body },
               data: { title, body, type: "new_complaint", request_id: String(record.id || "") },
-              android: { priority: "HIGH", notification: { channel_id: "battal_net_alerts", sound: "default" } },
+              android: { priority: "HIGH", notification: { channel_id: "battal_net_alerts_v2", sound: "default" } },
             },
           }),
         },
