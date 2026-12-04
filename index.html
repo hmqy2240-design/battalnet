@@ -1122,29 +1122,10 @@ const BATTAL_CLOUD_KEY='sb_publishable_rKNfoH2voaysXl6ylFLGMw_mmeRbsMB';
 let cloudClient=null,cloudUser=null,cloudReady=false,cloudSaving=false,cloudSaveAgain=false;
 let battalNativeFcmToken='';
 let battalFcmSyncBusy=false;
-function ensureBattalStatusDock(){
- let dock=document.getElementById('battalStatusDock');
- if(!dock){
-  dock=document.createElement('div');
-  dock.id='battalStatusDock';
-  dock.style.cssText='position:fixed;bottom:calc(10px + env(safe-area-inset-bottom,0px));left:12px;z-index:100000;display:flex;flex-direction:row;align-items:center;gap:7px;width:calc(100vw - 24px);max-width:520px;flex-wrap:nowrap;pointer-events:none';
-  document.body.appendChild(dock);
- }
- return dock;
-}
-function battalStatusChipStyle(){
- return 'box-sizing:border-box;flex:1 1 0;min-width:0;max-width:50%;padding:6px 9px;border-radius:13px;background:rgba(255,255,255,.10);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.18);font-size:10px;line-height:1.4;white-space:normal;overflow-wrap:anywhere;box-shadow:0 3px 14px rgba(0,0,0,.16);text-align:center';
-}
 function fcmDeviceStatus(message,isError=false){
  let el=document.getElementById('battalFcmDeviceStatus');
- if(!el){
-  el=document.createElement('div');
-  el.id='battalFcmDeviceStatus';
-  el.style.cssText=battalStatusChipStyle()+';color:#bfe8c8';
-  ensureBattalStatusDock().appendChild(el);
- }
- el.textContent=message;
- el.style.color=isError?'#ffb0b0':'#c8f2d2';
+ if(!el){el=document.createElement('div');el.id='battalFcmDeviceStatus';el.style.cssText='position:fixed;bottom:52px;left:12px;z-index:100000;padding:8px 12px;border-radius:12px;background:#151515;border:1px solid #92743b;color:#e7d6a7;font-size:12px;max-width:calc(100vw - 24px);box-shadow:0 2px 10px #0008';document.body.appendChild(el)}
+ el.textContent=message;el.style.color=isError?'#ff9b9b':'#bfe8c8';
 }
 window.BattalNetSetFcmToken=function(token){
  if(typeof token==='string'&&token.length>20){
@@ -1178,17 +1159,7 @@ async function syncBattalFcmToken(){
  }finally{battalFcmSyncBusy=false}
 }
 
-function cloudStatus(message,isError=false){
- let el=document.getElementById('cloudSyncStatus');
- if(!el){
-  el=document.createElement('div');
-  el.id='cloudSyncStatus';
-  el.style.cssText=battalStatusChipStyle()+';color:#c8f2d2';
-  ensureBattalStatusDock().appendChild(el);
- }
- el.textContent=message;
- el.style.color=isError?'#ffb0b0':'#c8f2d2';
-}
+function cloudStatus(message,isError=false){let el=document.getElementById('cloudSyncStatus');if(!el){el=document.createElement('div');el.id='cloudSyncStatus';el.style.cssText='position:fixed;bottom:12px;left:12px;z-index:99999;padding:7px 12px;border-radius:20px;background:#151515;border:1px solid #92743b;color:#e7d6a7;font-size:12px;box-shadow:0 2px 10px #0008';document.body.appendChild(el)}el.textContent=message;el.style.color=isError?'#ff9b9b':'#bfe8c8'}
 function initCloud(){if(cloudClient)return cloudClient;if(!window.supabase||!window.supabase.createClient)throw new Error('تعذر تحميل مكتبة الاتصال السحابي. تأكد من الإنترنت ثم أعد فتح البرنامج.');cloudClient=window.supabase.createClient(BATTAL_CLOUD_URL,BATTAL_CLOUD_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});if(!recoveryListenerReady){recoveryListenerReady=true;cloudClient.auth.onAuthStateChange((event)=>{if(event==='PASSWORD_RECOVERY')setTimeout(finishPasswordRecovery,250)})}return cloudClient}
 function cloudSettingsSnapshot(){let rateMeta=null;try{rateMeta=JSON.parse(localStorage.getItem(RATE_META_KEY)||'null')}catch{}return {invoice:typeof invoiceSettings!=='undefined'?invoiceSettings:null,profilePhoto:profile&&profile.photo?profile.photo:'',bulkWhatsAppTemplate:localStorage.getItem('battalNetBulkWhatsAppTemplate')||'',rateMeta,whatsAppExportedIds:[...getWhatsAppExportedIds()]}}
 async function flushCloudSave(){if(!cloudUser||!cloudReady||!cloudClient)return;if(cloudSaving){cloudSaveAgain=true;return}cloudSaving=true;do{cloudSaveAgain=false;const row={owner_id:cloudUser.id,subscribers:subs,accounts,rate:Number(rate||0),app_settings:cloudSettingsSnapshot(),updated_at:new Date().toISOString()};const {error}=await cloudClient.from('battal_workspace').upsert(row,{onConflict:'owner_id'});if(error){cloudStatus('تعذّر الحفظ السحابي: '+error.message,true);break}else cloudStatus('متصل · تم حفظ بياناتك سحابياً ✓')}while(cloudSaveAgain);cloudSaving=false}
