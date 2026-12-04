@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "18230918643",
+    "project_id": "battalnet-a7cfd",
+    "storage_bucket": "battalnet-a7cfd.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:18230918643:android:af0ac18510c6cec4dbe686",
+        "android_client_info": {
+          "package_name": "com.battalnet.manager"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDivhyCjIite5-g_HPQ5aosOC7X_dNbA-4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
