@@ -1321,6 +1321,10 @@ function notifyNewComplaint(r){
   }
  }catch(e){console.warn('Browser notification unavailable',e)}
 }
+function complaintStatusLabel(status){
+ const labels={new:'جديدة',processing:'قيد المعالجة',resolved:'تم الحل'};
+ return labels[String(status||'new')]||'جديدة';
+}
 function complaintCard(r){
  const waMessage='مرحباً أستاذ '+(r.subscriber_name||'')+' 👋\n\nمعك إدارة BATTAL NET 💛\n\nتواصلنا معك بخصوص الشكوى المقدمة من قبلك:\n📋 نوع الشكوى: '+(r.request_type||'')+'\n\nنحن نتابع طلبك ونسعى لحل المشكلة بأسرع وقت ممكن.\n\nشكراً لثقتك بنا 💛\nBATTAL NET';
  const wa=whatsappBusinessUrl(r.phone,waMessage);
