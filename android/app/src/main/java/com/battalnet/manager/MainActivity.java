@@ -21,7 +21,7 @@ public class MainActivity extends Activity {
         super.onCreate(state);
         getWindow().setStatusBarColor(Color.rgb(9,9,9));
         getWindow().setNavigationBarColor(Color.BLACK);
-        // Prefer the highest refresh rate supported by the device display (up to 120Hz or higher).
+        // Prefer the highest refresh rate supported by the device display.
         if (Build.VERSION.SDK_INT >= 23) {
             try {
                 android.view.Display display = getWindowManager().getDefaultDisplay();
@@ -30,7 +30,9 @@ public class MainActivity extends Activity {
                 for (android.view.Display.Mode mode : modes) {
                     if (mode.getRefreshRate() > bestRate) bestRate = mode.getRefreshRate();
                 }
-                getWindow().setPreferredRefreshRate(bestRate);
+                android.view.WindowManager.LayoutParams params = getWindow().getAttributes();
+                params.preferredRefreshRate = bestRate;
+                getWindow().setAttributes(params);
             } catch (Exception ignored) {}
         }
         createChannel();
