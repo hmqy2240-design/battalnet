@@ -7,6 +7,8 @@ import android.app.PendingIntent;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Build;
+import android.media.AudioAttributes;
+import android.media.RingtoneManager;
 
 import androidx.core.app.NotificationCompat;
 
@@ -14,7 +16,7 @@ import com.google.firebase.messaging.FirebaseMessagingService;
 import com.google.firebase.messaging.RemoteMessage;
 
 public class BattalFirebaseMessagingService extends FirebaseMessagingService {
-    private static final String CHANNEL = "battal_net_alerts";
+    private static final String CHANNEL = "battal_net_alerts_v2";
     private static final String PREFS = "battal_net_fcm";
 
     @Override
@@ -46,6 +48,9 @@ public class BattalFirebaseMessagingService extends FirebaseMessagingService {
                 CHANNEL, "تنبيهات بطال نت", NotificationManager.IMPORTANCE_HIGH);
             channel.setDescription("تنبيهات الشكاوى الجديدة داخل نظام بطال نت");
             channel.enableVibration(true);
+            channel.setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION),
+                new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
             manager.createNotificationChannel(channel);
         }
 
@@ -62,6 +67,7 @@ public class BattalFirebaseMessagingService extends FirebaseMessagingService {
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION))
             .build();
 
         manager.notify((int) (System.currentTimeMillis() & 0x7fffffff), notification);
