@@ -1,0 +1,47 @@
+name: Build BATTAL HELP APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'android/help/**'
+      - 'android/settings.gradle'
+      - '.github/workflows/android-help-apk.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Restore BATTAL HELP signing key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: battal-help-android-debug-signing-key-v1
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Build BATTAL HELP APK
+        run: gradle --no-daemon :help:assembleDebug
+        working-directory: android
+        env:
+          GITHUB_RUN_NUMBER: ${{ github.run_number }}
+      - name: Verify APK exists
+        run: test -s android/help/build/outputs/apk/debug/help-debug.apk
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: BATTAL-HELP-APK-${{ github.run_number }}
+          path: android/help/build/outputs/apk/debug/help-debug.apk
+          if-no-files-found: error
+          retention-days: 30
