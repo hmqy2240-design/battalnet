@@ -32,6 +32,44 @@ async function firebaseAccessToken(serviceAccount: any): Promise<string> {
   return result.access_token;
 }
 
+function escapeHtml(value: unknown): string {
+  return String(value ?? "").replace(/[&<>"']/g, (char) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  })[char] || char);
+}
+
+async function sendComplaintEmail(record: any): Promise<{ sent: boolean; reason?: string }> {
+  const apiKey = Deno.env.get("RESEND_API_KEY") || "";
+  if (!apiKey) return { sent: false, reason: "email_not_configured" };
+
+  const to = "hmqy2240@gmail.com";
+  const from = Deno.env.get("RESEND_FROM") || "BATTAL NET <onboarding@resend.dev>";
+  const code = escapeHtml(record.request_code || "غير محدد");
+  const name = escapeHtml(record.subscriber_name || "مشترك");
+  const phone = escapeHtml(record.phone || "غير مذكور");
+  const speed = escapeHtml(record.speed || "غير مذكورة");
+  const kind = escapeHtml(record.request_type || "شكوى");
+  const details = escapeHtml(record.details || "لا توجد تفاصيل إضافية");
+
+  const response = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { authorization: `Bearer ${apiKey}`, "content-type": "application/json" },
+    body: JSON.stringify({
+      from,
+      to: [to],
+      subject: `شكوى جديدة في BATTAL NET · ${record.request_code || "طلب جديد"}`,
+      html: `<div dir="rtl" style="font-family:Arial,sans-serif;line-height:1.9;color:#222"><h2>شكوى جديدة · BATTAL NET</h2><p><b>رقم الطلب:</b> ${code}</p><p><b>اسم المشترك:</b> ${name}</p><p><b>الهاتف:</b> ${phone}</p><p><b>السرعة:</b> ${speed}</p><p><b>نوع الطلب:</b> ${kind}</p><p><b>التفاصيل:</b> ${details}</p></div>`,
+      text: `شكوى جديدة في BATTAL NET\nرقم الطلب: ${code}\nاسم المشترك: ${name}\nالهاتف: ${phone}\nالسرعة: ${speed}\nنوع الطلب: ${kind}\nالتفاصيل: ${details}`,
+    }),
+  });
+  if (!response.ok) {
+    const body = (await response.text()).slice(0, 400);
+    console.error("BATTAL NET email send failed:", response.status, body);
+    return { sent: false, reason: `resend_http_${response.status}` };
+  }
+  return { sent: true };
+}
+
 function getSupabaseAdminKey(): { key: string; legacyJwt: boolean } {
   // New Supabase projects expose named sb_secret_* keys in SUPABASE_SECRET_KEYS.
   const rawSecretKeys = Deno.env.get("SUPABASE_SECRET_KEYS");
@@ -85,6 +123,7 @@ Deno.serve(async (req) => {
     const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
     if (!supabaseUrl) throw new Error("SUPABASE_URL is missing");
 
+    const emailResult = await sendComplaintEmail(record);
     const adminKey = getSupabaseAdminKey();
     const serviceAccount = JSON.parse(Deno.env.get("FIREBASE_SERVICE_ACCOUNT") || "{}");
     if (!serviceAccount.project_id || !serviceAccount.private_key || !serviceAccount.client_email) {
@@ -108,9 +147,12 @@ Deno.serve(async (req) => {
     const rows = await tokensResponse.json();
     const tokens = [...new Set((rows || []).map((row: any) => row.token).filter(Boolean))];
     if (!tokens.length) {
-      return new Response(JSON.stringify({ sent: 0, reason: "no_registered_devices" }), {
-        headers: { ...corsHeaders, "content-type": "application/json" },
-      });
+      return new Response(JSON.stringify({
+        push_sent: 0,
+        push_reason: "no_registered_devices",
+        email_sent: emailResult.sent,
+        email_reason: emailResult.reason || null,
+      }), { headers: { ...corsHeaders, "content-type": "application/json" } });
     }
 
     const accessToken = await firebaseAccessToken(serviceAccount);
@@ -140,8 +182,10 @@ Deno.serve(async (req) => {
     }));
 
     return new Response(JSON.stringify({
-      sent: results.filter((item) => item.ok).length,
-      failed: results.filter((item) => !item.ok).length,
+      push_sent: results.filter((item) => item.ok).length,
+      push_failed: results.filter((item) => !item.ok).length,
+      email_sent: emailResult.sent,
+      email_reason: emailResult.reason || null,
     }), { headers: { ...corsHeaders, "content-type": "application/json" } });
   } catch (error) {
     console.error("BATTAL NET push error:", error instanceof Error ? error.message : "unknown");
