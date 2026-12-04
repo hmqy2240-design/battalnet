@@ -1303,34 +1303,9 @@ let complaintCache=[];
 let complaintChannel=null;
 let complaintKnownIds=new Set();
 let complaintInitialLoad=true;
-let complaintAudioUnlocked=localStorage.getItem('battalComplaintSoundEnabled')==='1';
-function complaintStatusLabel(v){return v==='processing'?'قيد المعالجة':'جديدة'}
-function playComplaintAlert(){
- if(!complaintAudioUnlocked)return;
- try{
-  const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return;
-  const ctx=new Ctx(),osc=ctx.createOscillator(),gain=ctx.createGain();
-  osc.type='sine';osc.frequency.setValueAtTime(880,ctx.currentTime);osc.frequency.setValueAtTime(660,ctx.currentTime+.18);
-  gain.gain.setValueAtTime(.0001,ctx.currentTime);gain.gain.exponentialRampToValueAtTime(.22,ctx.currentTime+.025);gain.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+.42);
-  osc.connect(gain);gain.connect(ctx.destination);osc.start();osc.stop(ctx.currentTime+.44);osc.onended=()=>ctx.close();
- }catch(e){console.warn('Complaint sound unavailable',e)}
-}
-async function enableComplaintAlerts(){
- try{
-  const Ctx=window.AudioContext||window.webkitAudioContext;
-  if(Ctx){const ctx=new Ctx();await ctx.resume();const o=ctx.createOscillator(),g=ctx.createGain();g.gain.value=.0001;o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+.02);setTimeout(()=>ctx.close(),80)}
-  complaintAudioUnlocked=true;
-  localStorage.setItem('battalComplaintSoundEnabled','1');
-  let permission='unsupported';
-  if('Notification'in window){permission=Notification.permission;if(permission==='default')permission=await Notification.requestPermission()}
-  const m=document.getElementById('complaintAlertMessage');
-  if(m)m.textContent=permission==='granted'?'الجرس مفعّل ومحفوظ على هذا الجهاز. لن تحتاج لتفعيله عند كل دخول.':'تم حفظ تفعيل الجرس. اسمح بإشعارات التطبيق من إعدادات الهاتف لتصل التنبيهات بالخلفية.';
-  const b=document.querySelector('.complaint-link-panel button[onclick="enableComplaintAlerts()"]');
-  if(b)b.textContent='🔔 الجرس مفعّل دائماً';
- }catch(e){const m=document.getElementById('complaintAlertMessage');if(m)m.textContent='تعذّر تفعيل التنبيهات على هذا الجهاز.'}
-}
 function notifyNewComplaint(r){
- playComplaintAlert();
+ // In the installed Android APK, Firebase Cloud Messaging owns system notifications.
+ if(window.AndroidNotifications)return;
  const title='شكوى جديدة · BATTAL NET';
  const body='طلب '+(r.request_code||'')+' من '+(r.subscriber_name||'مشترك')+' — '+(r.request_type||'شكوى');
  try{
@@ -1394,10 +1369,6 @@ async function deleteComplaint(id,solved=false){
 }
 async function openComplaints(){
  const modal=document.getElementById('complaintsModal');if(!modal)return;modal.style.display='block';
- const bellOn=localStorage.getItem('battalComplaintSoundEnabled')==='1';
- const bellButton=document.querySelector('.complaint-link-panel button[onclick="enableComplaintAlerts()"]');
- const bellMessage=document.getElementById('complaintAlertMessage');
- if(bellOn){if(bellButton)bellButton.textContent='🔔 الجرس مفعّل دائماً';if(bellMessage)bellMessage.textContent='الجرس محفوظ ومفعّل على هذا الجهاز.'}
  try{const link=complaintPortalUrl();const el=document.getElementById('complaintLinkPreview');if(el)el.textContent=link}catch(e){const el=document.getElementById('complaintLinkPreview');if(el)el.textContent=e.message}
  await loadComplaints();
  if(!complaintChannel&&cloudClient&&cloudUser){complaintChannel=cloudClient.channel('battal-complaints-'+cloudUser.id).on('postgres_changes',{event:'*',schema:'public',table:'battal_service_requests',filter:'owner_id=eq.'+cloudUser.id},()=>loadComplaints()).subscribe()}
@@ -1454,7 +1425,7 @@ function closeComplaints(){const m=document.getElementById('complaintsModal');if
 
 <div id="complaintsModal" class="modal" style="display:none;position:fixed;inset:0;z-index:100005;background:#000c;overflow:auto;padding:16px" onclick="if(event.target===this)closeComplaints()">
  <div class="complaints-modal-box"><div class="complaints-modal-head"><div><h2>إدارة شكاوى المشتركين</h2><p>الشكاوى محفوظة سحابياً وتصل إلى هذه الصفحة مباشرة عند توفر الاتصال.</p></div><button type="button" onclick="closeComplaints()">إغلاق ✕</button></div>
-  <div class="complaint-link-panel"><b>رابط تقديم الشكوى للمشتركين</b><div id="complaintLinkPreview" dir="ltr" class="complaint-link-preview">جارٍ تجهيز الرابط…</div><button type="button" onclick="copyComplaintLink()">نسخ رابط الشكاوى</button><button type="button" onclick="enableComplaintAlerts()">🔔 تفعيل صوت وإشعارات الشكاوى</button><small id="complaintAlertMessage" role="status"></small><small id="complaintLinkMessage" role="status"></small><p>يظهر الرابط الصحيح بعد فتح التطبيق من رابط HTTPS ورفع ملف <b>complaints.html</b> بجانب index.html على الاستضافة. لا ترسل رابط content:// من الهاتف.</p></div>
+  <div class="complaint-link-panel"><b>رابط تقديم الشكوى للمشتركين</b><div id="complaintLinkPreview" dir="ltr" class="complaint-link-preview">جارٍ تجهيز الرابط…</div><button type="button" onclick="copyComplaintLink()">نسخ رابط الشكاوى</button><small>إشعارات التطبيق تُدار من إعدادات إشعارات الهاتف، وتصل عبر نظام أندرويد حتى عند إغلاق التطبيق.</small><small id="complaintLinkMessage" role="status"></small><p>يظهر الرابط الصحيح بعد فتح التطبيق من رابط HTTPS ورفع ملف <b>complaints.html</b> بجانب index.html على الاستضافة. لا ترسل رابط content:// من الهاتف.</p></div>
   <div class="complaint-groups">
    <section class="complaint-group" id="complaintGroup_new"><div class="complaint-group-head" role="button" tabindex="0" onclick="toggleComplaintGroup('new')" onkeydown="if(event.key==='Enter'||event.key===' ')toggleComplaintGroup('new')"><h3>الشكاوى الجديدة</h3><span id="complaintCount_new">0</span><span class="complaint-group-arrow">⌄</span></div><div id="complaintsList_new" class="complaint-group-list">جارٍ تحميل الشكاوى…</div></section>
    <section class="complaint-group" id="complaintGroup_processing"><div class="complaint-group-head" role="button" tabindex="0" onclick="toggleComplaintGroup('processing')" onkeydown="if(event.key==='Enter'||event.key===' ')toggleComplaintGroup('processing')"><h3>قيد المعالجة</h3><span id="complaintCount_processing">0</span><span class="complaint-group-arrow">⌄</span></div><div id="complaintsList_processing" class="complaint-group-list"><div class="complaint-empty">لا توجد طلبات.</div></div></section>
