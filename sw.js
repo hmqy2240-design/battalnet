@@ -2,7 +2,7 @@
  * Keeps the original app-shell cache strategy. Supabase/auth/data requests are never cached.
  * Adds Web Push notification display and notification-click navigation.
  */
-const CACHE='battal-net-v108-pwa-v2';
+const CACHE='battal-net-v108-pwa-v3';
 const SHELL=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./apple-touch-icon.png','./complaints.html','./complaints.webmanifest'];
 
 self.addEventListener('install',event=>{
