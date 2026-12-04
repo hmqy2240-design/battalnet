@@ -36,6 +36,8 @@ public class MainActivity extends Activity {
             } catch (Exception ignored) {}
         }
         createChannel();
+        // Android owns notification permission; no in-app bell toggle is required.
+        askPermission();
         webView=new WebView(this);
         if (Build.VERSION.SDK_INT >= 26) {
             webView.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, true);
@@ -62,12 +64,7 @@ public class MainActivity extends Activity {
             }
             @Override public void onPageFinished(WebView v,String url){
                 super.onPageFinished(v,url);
-                v.evaluateJavascript("(function(){if(window.__bnHook)return;" +
-                  "if(typeof window.notifyNewComplaint==='function'){var old=window.notifyNewComplaint;" +
-                  "window.notifyNewComplaint=function(r){old(r);try{AndroidNotifications.show(" +
-                  "'شكوى جديدة · BATTAL NET','طلب '+(r.request_code||'')+' من '+(r.subscriber_name||'مشترك')+' — '+(r.request_type||'شكوى')," +
-                  "'complaint-'+(r.id||Date.now()));}catch(e){}};window.__bnHook=true;}})();",null);
-                askPermission();
+
                 FirebaseMessaging.getInstance().getToken().addOnSuccessListener(token -> {
                     String quoted = JSONObject.quote(token);
                     v.evaluateJavascript("if(window.BattalNetSetFcmToken){window.BattalNetSetFcmToken("+quoted+");}", null);
