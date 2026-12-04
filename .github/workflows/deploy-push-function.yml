@@ -2,6 +2,10 @@ name: Deploy BATTAL NET push function
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - 'supabase/functions/notify-new-complaint/**'
+      - '.github/workflows/deploy-push-function.yml'
 
 jobs:
   deploy:
