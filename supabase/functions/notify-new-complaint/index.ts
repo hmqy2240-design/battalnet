@@ -33,9 +33,10 @@ async function firebaseAccessToken(serviceAccount: any): Promise<string> {
 }
 
 function escapeHtml(value: unknown): string {
-  return String(value ?? "").replace(/[&<>"']/g, (char) => ({
+  const entities: Record<string, string> = {
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
-  })[char] || char);
+  };
+  return String(value ?? "").replace(/[&<>"']/g, (char) => entities[char] || char);
 }
 
 async function sendComplaintEmail(record: any): Promise<{ sent: boolean; reason?: string }> {
