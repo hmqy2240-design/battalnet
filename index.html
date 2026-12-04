@@ -1303,7 +1303,7 @@ let complaintCache=[];
 let complaintChannel=null;
 let complaintKnownIds=new Set();
 let complaintInitialLoad=true;
-let complaintAudioUnlocked=false;
+let complaintAudioUnlocked=localStorage.getItem('battalComplaintSoundEnabled')==='1';
 function complaintStatusLabel(v){return v==='processing'?'قيد المعالجة':'جديدة'}
 function playComplaintAlert(){
  if(!complaintAudioUnlocked)return;
@@ -1318,13 +1318,16 @@ function playComplaintAlert(){
 async function enableComplaintAlerts(){
  try{
   const Ctx=window.AudioContext||window.webkitAudioContext;
-  if(Ctx){const ctx=new Ctx();await ctx.resume();const o=ctx.createOscillator(),g=ctx.createGain();g.gain.value=.0001;o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+.02);setTimeout(()=>ctx.close(),80);complaintAudioUnlocked=true}
+  if(Ctx){const ctx=new Ctx();await ctx.resume();const o=ctx.createOscillator(),g=ctx.createGain();g.gain.value=.0001;o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+.02);setTimeout(()=>ctx.close(),80)}
+  complaintAudioUnlocked=true;
+  localStorage.setItem('battalComplaintSoundEnabled','1');
   let permission='unsupported';
   if('Notification'in window){permission=Notification.permission;if(permission==='default')permission=await Notification.requestPermission()}
   const m=document.getElementById('complaintAlertMessage');
-  if(m)m.textContent=permission==='granted'?'تم تفعيل صوت التنبيه وإشعارات المتصفح أثناء عمل التطبيق.':'تم تفعيل الصوت داخل التطبيق. اسمح بالإشعارات من إعدادات المتصفح لعرض التنبيهات.';
-  localStorage.setItem('battalComplaintSoundEnabled','1');
- }catch(e){const m=document.getElementById('complaintAlertMessage');if(m)m.textContent='تعذّر تفعيل التنبيهات على هذا المتصفح.'}
+  if(m)m.textContent=permission==='granted'?'الجرس مفعّل ومحفوظ على هذا الجهاز. لن تحتاج لتفعيله عند كل دخول.':'تم حفظ تفعيل الجرس. اسمح بإشعارات التطبيق من إعدادات الهاتف لتصل التنبيهات بالخلفية.';
+  const b=document.querySelector('.complaint-link-panel button[onclick="enableComplaintAlerts()"]');
+  if(b)b.textContent='🔔 الجرس مفعّل دائماً';
+ }catch(e){const m=document.getElementById('complaintAlertMessage');if(m)m.textContent='تعذّر تفعيل التنبيهات على هذا الجهاز.'}
 }
 function notifyNewComplaint(r){
  playComplaintAlert();
@@ -1391,6 +1394,10 @@ async function deleteComplaint(id,solved=false){
 }
 async function openComplaints(){
  const modal=document.getElementById('complaintsModal');if(!modal)return;modal.style.display='block';
+ const bellOn=localStorage.getItem('battalComplaintSoundEnabled')==='1';
+ const bellButton=document.querySelector('.complaint-link-panel button[onclick="enableComplaintAlerts()"]');
+ const bellMessage=document.getElementById('complaintAlertMessage');
+ if(bellOn){if(bellButton)bellButton.textContent='🔔 الجرس مفعّل دائماً';if(bellMessage)bellMessage.textContent='الجرس محفوظ ومفعّل على هذا الجهاز.'}
  try{const link=complaintPortalUrl();const el=document.getElementById('complaintLinkPreview');if(el)el.textContent=link}catch(e){const el=document.getElementById('complaintLinkPreview');if(el)el.textContent=e.message}
  await loadComplaints();
  if(!complaintChannel&&cloudClient&&cloudUser){complaintChannel=cloudClient.channel('battal-complaints-'+cloudUser.id).on('postgres_changes',{event:'*',schema:'public',table:'battal_service_requests',filter:'owner_id=eq.'+cloudUser.id},()=>loadComplaints()).subscribe()}
