@@ -1,0 +1,4 @@
+project_id = "qedanudqlitxjzmmsico"
+
+[functions.notify-new-complaint]
+verify_jwt = false
