@@ -5,6 +5,8 @@ import android.app.*;
 import android.content.*;
 import android.content.pm.PackageManager;
 import android.net.Uri;
+import android.media.AudioAttributes;
+import android.media.RingtoneManager;
 import android.os.*;
 import android.webkit.*;
 import android.graphics.Color;
@@ -13,7 +15,7 @@ import com.google.firebase.messaging.FirebaseMessaging;
 
 public class MainActivity extends Activity {
     private static final String HOME="https://hmqy2240-design.github.io/battalnet/";
-    private static final String CHANNEL="battal_net_alerts";
+    private static final String CHANNEL="battal_net_alerts_v2";
     private WebView webView;
     private boolean asked=false;
 
@@ -79,6 +81,9 @@ public class MainActivity extends Activity {
             NotificationChannel c=new NotificationChannel(CHANNEL,"تنبيهات بطال نت",NotificationManager.IMPORTANCE_HIGH);
             c.setDescription("تنبيهات الشكاوى الجديدة داخل نظام بطال نت");
             c.enableVibration(true);
+            c.setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION),
+                new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
             getSystemService(NotificationManager.class).createNotificationChannel(c);
         }
     }
@@ -97,7 +102,8 @@ public class MainActivity extends Activity {
                 Notification.Builder b=Build.VERSION.SDK_INT>=26?new Notification.Builder(a,CHANNEL):new Notification.Builder(a);
                 Notification n=b.setSmallIcon(R.drawable.ic_battal).setContentTitle(title).setContentText(body)
                     .setStyle(new Notification.BigTextStyle().bigText(body)).setContentIntent(pi).setAutoCancel(true)
-                    .setPriority(Notification.PRIORITY_HIGH).build();
+                    .setPriority(Notification.PRIORITY_HIGH)
+                    .setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)).build();
                 ((NotificationManager)a.getSystemService(NOTIFICATION_SERVICE)).notify(tag==null?1:tag.hashCode(),n);
             });
         }
