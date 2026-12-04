@@ -20,10 +20,11 @@ self.addEventListener('fetch',event=>{
   const url=new URL(request.url);
   if(request.method!=='GET'||url.origin!==self.location.origin)return;
   if(request.mode==='navigate'){
+    const pageKey=new Request(url.origin+url.pathname);
     event.respondWith(fetch(request).then(response=>{
-      if(response&&response.ok){const copy=response.clone();caches.open(CACHE).then(cache=>cache.put('./index.html',copy));}
+      if(response&&response.ok){const copy=response.clone();caches.open(CACHE).then(cache=>cache.put(pageKey,copy));}
       return response;
-    }).catch(()=>caches.match('./index.html').then(cached=>cached||caches.match('./'))));
+    }).catch(()=>caches.match(pageKey).then(cached=>cached||caches.match('./index.html').then(home=>home||caches.match('./')))));
     return;
   }
   if(SHELL.some(path=>url.pathname.endsWith(path.replace('./','/')))){
