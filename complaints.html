@@ -35,8 +35,10 @@ const SUPABASE_KEY='sb_publishable_rKNfoH2voaysXl6ylFLGMw_mmeRbsMB';
 const ownerFromLink=new URLSearchParams(location.search).get('owner');
 if(ownerFromLink){try{localStorage.setItem('battal_complaint_owner',ownerFromLink)}catch(e){}}
 const owner=ownerFromLink||(function(){try{return localStorage.getItem('battal_complaint_owner')}catch(e){return null}})();
+const ownerIsValid=!!owner&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(owner);
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(e=>console.warn('Complaint app service worker:',e)));}
-const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
+if(!window.supabase||!window.supabase.createClient){document.addEventListener('DOMContentLoaded',()=>{const m=document.getElementById('msg');if(m)m.textContent='تعذّر تحميل خدمة الاتصال. تأكد من الإنترنت ثم أعد فتح التطبيق.';});}
+const client=window.supabase?.createClient?window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:false,autoRefreshToken:false}}):null;
 const form=document.getElementById('complaintForm'),otherBox=document.getElementById('otherBox'),details=document.getElementById('details'),msg=document.getElementById('msg'),btn=document.getElementById('sendBtn');
 document.querySelectorAll('input[name="kind"]').forEach(r=>r.addEventListener('change',()=>{const isOther=document.querySelector('input[name="kind"]:checked')?.value==='أخرى';otherBox.classList.toggle('hidden',!isOther);details.required=isOther;if(!isOther)details.value='';}));
 async function loadTrackingStatus(){
@@ -65,7 +67,7 @@ form.addEventListener('submit',async e=>{
  e.preventDefault();msg.textContent='';
  const kind=document.querySelector('input[name="kind"]:checked')?.value;
  const name=document.getElementById('fullName').value.trim(),phone=document.getElementById('phone').value.trim(),speed=document.getElementById('speed').value.trim(),note=details.value.trim();
- if(!owner){msg.textContent='رابط الشكاوى غير مكتمل. يرجى طلب الرابط الصحيح من بطال نت.';return}
+ if(!ownerIsValid){msg.textContent='رابط الشكاوى غير مكتمل أو غير صالح. يرجى طلب رابط جديد من بطال نت.';return}
  if(!name||!phone||!speed||!kind){msg.textContent='يرجى تعبئة جميع الحقول واختيار نوع الشكوى.';return}
  if(kind==='أخرى'&&!note){msg.textContent='يرجى كتابة تفاصيل الشكوى.';details.focus();return}
  btn.disabled=true;btn.textContent='جارٍ إرسال الشكوى…';
@@ -79,7 +81,7 @@ form.addEventListener('submit',async e=>{
    document.getElementById('copyTrackingLink').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(trackUrl.href);document.getElementById('copyTrackingLink').textContent='تم نسخ الرابط ✓'}catch(e){msg.insertAdjacentHTML('beforeend','<br><span>انسخ الرابط من خيار المشاركة في المتصفح: '+trackUrl.href+'</span>')}});
   }else if(data?.reason==='details_required'){msg.textContent='يرجى كتابة تفاصيل الشكوى.';details.focus()}
   else{msg.textContent='تعذّر تسجيل الطلب. تحقق من البيانات وحاول مرة أخرى.';msg.style.color='#ffb3a9'}
- }catch(err){console.error(err);msg.textContent='تعذّر إرسال الشكوى حالياً. حاول مرة أخرى بعد قليل.';msg.style.color='#ffb3a9'}
+ }catch(err){console.error('BATTAL HELP complaint submission failed:',err);const reason=[err?.message,err?.details,err?.hint,err?.code?'رمز الخطأ: '+err.code:''].filter(Boolean).join(' — ');msg.textContent='لم يتم إرسال الشكوى. '+(reason||'تعذّر الاتصال بالخادم. تحقق من الإنترنت وحاول مجدداً.');msg.style.color='#ffb3a9'}
  finally{btn.disabled=false;btn.textContent='إرسال الشكوى'}
 });
 loadTrackingStatus();
