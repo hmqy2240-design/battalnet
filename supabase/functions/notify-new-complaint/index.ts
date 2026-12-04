@@ -105,6 +105,7 @@ Deno.serve(async (req) => {
 
   try {
     const payload = await req.json();
+    console.info(JSON.stringify({ event: "complaint_webhook_received", type: payload.type, schema: payload.schema, table: payload.table }));
     if (payload.type !== "INSERT" || payload.table !== "battal_service_requests" || payload.schema !== "public") {
       return new Response(JSON.stringify({ ignored: true }), {
         headers: { ...corsHeaders, "content-type": "application/json" },
@@ -135,6 +136,8 @@ Deno.serve(async (req) => {
     let pushSent = 0;
     let pushFailed = 0;
     let pushReason: string | null = null;
+    let tokensFound = 0;
+    const pushErrors: Array<{ device: number; http_status?: number; code?: string; message?: string }> = [];
     try {
       const adminKey = getSupabaseAdminKey();
       const serviceAccount = JSON.parse(Deno.env.get("FIREBASE_SERVICE_ACCOUNT") || "{}");
@@ -157,46 +160,79 @@ Deno.serve(async (req) => {
 
       const rows = await tokensResponse.json();
       const tokens = [...new Set((rows || []).map((row: any) => row.token).filter(Boolean))];
+      tokensFound = tokens.length;
+      console.info(JSON.stringify({ event: "complaint_push_tokens_loaded", tokens_found: tokensFound }));
       if (!tokens.length) {
         pushReason = "no_registered_devices";
+        console.warn(JSON.stringify({ event: "complaint_push_skipped", reason: pushReason }));
       } else {
         const accessToken = await firebaseAccessToken(serviceAccount);
         const title = "شكوى جديدة · BATTAL NET";
         const body = `طلب ${record.request_code || ""} من ${record.subscriber_name || "مشترك"} — ${record.request_type || "شكوى"}`;
-        const results = await Promise.all(tokens.map(async (token: string) => {
-          const response = await fetch(
-            `https://fcm.googleapis.com/v1/projects/${serviceAccount.project_id}/messages:send`,
-            {
-              method: "POST",
-              headers: { authorization: `Bearer ${accessToken}`, "content-type": "application/json" },
-              body: JSON.stringify({
-                message: {
-                  token,
-                  notification: { title, body },
-                  data: { title, body, type: "new_complaint", request_id: String(record.id || "") },
-                  android: { priority: "HIGH", notification: { channel_id: "battal_net_alerts_v2", sound: "default" } },
-                },
-              }),
-            },
-          );
-          if (!response.ok) {
-            const responseBody = (await response.text()).slice(0, 300);
-            console.error("BATTAL NET FCM send failed:", response.status, responseBody);
+        const results = await Promise.all(tokens.map(async (token: string, index: number) => {
+          try {
+            const response = await fetch(
+              `https://fcm.googleapis.com/v1/projects/${serviceAccount.project_id}/messages:send`,
+              {
+                method: "POST",
+                headers: { authorization: `Bearer ${accessToken}`, "content-type": "application/json" },
+                body: JSON.stringify({
+                  message: {
+                    token,
+                    notification: { title, body },
+                    data: { title, body, type: "new_complaint", request_id: String(record.id || "") },
+                    android: { priority: "HIGH", notification: { channel_id: "battal_net_alerts_v2", sound: "default" } },
+                  },
+                }),
+              },
+            );
+            if (response.ok) return { ok: true };
+            const responseText = await response.text();
+            let parsed: any = {};
+            try { parsed = JSON.parse(responseText); } catch { /* keep generic FCM error */ }
+            const fcmError = parsed?.error || {};
+            const detailCode = Array.isArray(fcmError.details)
+              ? fcmError.details.find((item: any) => item?.errorCode)?.errorCode
+              : undefined;
+            const errorInfo = {
+              device: index + 1,
+              http_status: response.status,
+              code: detailCode || fcmError.status || "FCM_SEND_FAILED",
+              message: String(fcmError.message || "Firebase rejected the notification").slice(0, 240),
+            };
+            pushErrors.push(errorInfo);
+            console.error(JSON.stringify({ event: "fcm_device_send_failed", ...errorInfo }));
+            return { ok: false };
+          } catch (sendError) {
+            const errorInfo = {
+              device: index + 1,
+              code: "NETWORK_ERROR",
+              message: sendError instanceof Error ? sendError.message.slice(0, 180) : "Network error",
+            };
+            pushErrors.push(errorInfo);
+            console.error(JSON.stringify({ event: "fcm_device_send_error", ...errorInfo }));
+            return { ok: false };
           }
-          return { ok: response.ok };
         }));
         pushSent = results.filter((item) => item.ok).length;
         pushFailed = results.filter((item) => !item.ok).length;
+        console.info(JSON.stringify({ event: "complaint_push_send_summary", tokens_found: tokensFound, push_sent: pushSent, push_failed: pushFailed }));
       }
     } catch (pushError) {
-      console.error("BATTAL NET push delivery error:", pushError instanceof Error ? pushError.message : "unknown");
-      pushReason = "push_delivery_failed";
+      const safeMessage = pushError instanceof Error ? pushError.message.slice(0, 240) : "Unknown push delivery error";
+      console.error(JSON.stringify({ event: "complaint_push_delivery_error", message: safeMessage }));
+      pushReason = safeMessage;
     }
 
+    const deliveryStatus = pushSent > 0 && pushFailed === 0 ? "sent" : pushSent > 0 ? "partial" : tokensFound === 0 ? "no_devices" : "failed";
+    console.info(JSON.stringify({ event: "complaint_webhook_finished", delivery_status: deliveryStatus, tokens_found: tokensFound, push_sent: pushSent, push_failed: pushFailed, push_reason: pushReason }));
     return new Response(JSON.stringify({
+      delivery_status: deliveryStatus,
+      tokens_found: tokensFound,
       push_sent: pushSent,
       push_failed: pushFailed,
       push_reason: pushReason,
+      push_errors: pushErrors,
       email_sent: emailResult.sent,
       email_reason: emailResult.reason || null,
     }), { headers: { ...corsHeaders, "content-type": "application/json" } });
