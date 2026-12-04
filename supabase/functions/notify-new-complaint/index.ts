@@ -51,6 +51,12 @@ Deno.serve(async (req) => {
     }
 
     const record = payload.record || {};
+    const complaintTypes = ["مشكلة بالراوتر", "تغيير كلمة المرور", "طلب صيانة", "أخرى"];
+    if (!complaintTypes.includes(record.request_type)) {
+      return new Response(JSON.stringify({ ignored: true, reason: "not_a_complaint" }), {
+        headers: { ...corsHeaders, "content-type": "application/json" },
+      });
+    }
     const ownerId = record.owner_id;
     if (!ownerId) return new Response("Missing owner_id", { status: 400, headers: corsHeaders });
 
