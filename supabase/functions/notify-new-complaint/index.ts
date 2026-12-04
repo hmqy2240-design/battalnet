@@ -123,67 +123,79 @@ Deno.serve(async (req) => {
     const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
     if (!supabaseUrl) throw new Error("SUPABASE_URL is missing");
 
-    const emailResult = await sendComplaintEmail(record);
-    const adminKey = getSupabaseAdminKey();
-    const serviceAccount = JSON.parse(Deno.env.get("FIREBASE_SERVICE_ACCOUNT") || "{}");
-    if (!serviceAccount.project_id || !serviceAccount.private_key || !serviceAccount.client_email) {
-      throw new Error("Firebase service account secret is incomplete");
+    let emailResult: { sent: boolean; reason?: string } = { sent: false, reason: "email_not_configured" };
+    try {
+      emailResult = await sendComplaintEmail(record);
+    } catch (emailError) {
+      console.error("BATTAL NET email delivery error:", emailError instanceof Error ? emailError.message : "unknown");
+      emailResult = { sent: false, reason: "email_delivery_failed" };
     }
 
-    const headers: Record<string, string> = { apikey: adminKey.key };
-    // New sb_secret_* keys are accepted in apikey only; legacy JWT keys also use Authorization.
-    if (adminKey.legacyJwt) headers.authorization = `Bearer ${adminKey.key}`;
-
-    const tokensResponse = await fetch(
-      `${supabaseUrl}/rest/v1/battal_fcm_tokens?owner_id=eq.${encodeURIComponent(ownerId)}&select=token`,
-      { headers },
-    );
-    if (!tokensResponse.ok) {
-      const responseBody = (await tokensResponse.text()).slice(0, 500);
-      console.error("BATTAL NET token lookup failed:", tokensResponse.status, responseBody);
-      throw new Error(`Could not load registered device tokens (HTTP ${tokensResponse.status})`);
-    }
-
-    const rows = await tokensResponse.json();
-    const tokens = [...new Set((rows || []).map((row: any) => row.token).filter(Boolean))];
-    if (!tokens.length) {
-      return new Response(JSON.stringify({
-        push_sent: 0,
-        push_reason: "no_registered_devices",
-        email_sent: emailResult.sent,
-        email_reason: emailResult.reason || null,
-      }), { headers: { ...corsHeaders, "content-type": "application/json" } });
-    }
-
-    const accessToken = await firebaseAccessToken(serviceAccount);
-    const title = "شكوى جديدة · BATTAL NET";
-    const body = `طلب ${record.request_code || ""} من ${record.subscriber_name || "مشترك"} — ${record.request_type || "شكوى"}`;
-    const results = await Promise.all(tokens.map(async (token: string) => {
-      const response = await fetch(
-        `https://fcm.googleapis.com/v1/projects/${serviceAccount.project_id}/messages:send`,
-        {
-          method: "POST",
-          headers: { authorization: `Bearer ${accessToken}`, "content-type": "application/json" },
-          body: JSON.stringify({
-            message: {
-              token,
-              notification: { title, body },
-              data: { title, body, type: "new_complaint", request_id: String(record.id || "") },
-              android: { priority: "HIGH", notification: { channel_id: "battal_net_alerts_v2", sound: "default" } },
-            },
-          }),
-        },
-      );
-      if (!response.ok) {
-        const responseBody = (await response.text()).slice(0, 300);
-        console.error("BATTAL NET FCM send failed:", response.status, responseBody);
+    let pushSent = 0;
+    let pushFailed = 0;
+    let pushReason: string | null = null;
+    try {
+      const adminKey = getSupabaseAdminKey();
+      const serviceAccount = JSON.parse(Deno.env.get("FIREBASE_SERVICE_ACCOUNT") || "{}");
+      if (!serviceAccount.project_id || !serviceAccount.private_key || !serviceAccount.client_email) {
+        throw new Error("Firebase service account secret is incomplete");
       }
-      return { ok: response.ok, status: response.status };
-    }));
+
+      const headers: Record<string, string> = { apikey: adminKey.key };
+      if (adminKey.legacyJwt) headers.authorization = `Bearer ${adminKey.key}`;
+
+      const tokensResponse = await fetch(
+        `${supabaseUrl}/rest/v1/battal_fcm_tokens?owner_id=eq.${encodeURIComponent(ownerId)}&select=token`,
+        { headers },
+      );
+      if (!tokensResponse.ok) {
+        const responseBody = (await tokensResponse.text()).slice(0, 500);
+        console.error("BATTAL NET token lookup failed:", tokensResponse.status, responseBody);
+        throw new Error(`Could not load registered device tokens (HTTP ${tokensResponse.status})`);
+      }
+
+      const rows = await tokensResponse.json();
+      const tokens = [...new Set((rows || []).map((row: any) => row.token).filter(Boolean))];
+      if (!tokens.length) {
+        pushReason = "no_registered_devices";
+      } else {
+        const accessToken = await firebaseAccessToken(serviceAccount);
+        const title = "شكوى جديدة · BATTAL NET";
+        const body = `طلب ${record.request_code || ""} من ${record.subscriber_name || "مشترك"} — ${record.request_type || "شكوى"}`;
+        const results = await Promise.all(tokens.map(async (token: string) => {
+          const response = await fetch(
+            `https://fcm.googleapis.com/v1/projects/${serviceAccount.project_id}/messages:send`,
+            {
+              method: "POST",
+              headers: { authorization: `Bearer ${accessToken}`, "content-type": "application/json" },
+              body: JSON.stringify({
+                message: {
+                  token,
+                  notification: { title, body },
+                  data: { title, body, type: "new_complaint", request_id: String(record.id || "") },
+                  android: { priority: "HIGH", notification: { channel_id: "battal_net_alerts_v2", sound: "default" } },
+                },
+              }),
+            },
+          );
+          if (!response.ok) {
+            const responseBody = (await response.text()).slice(0, 300);
+            console.error("BATTAL NET FCM send failed:", response.status, responseBody);
+          }
+          return { ok: response.ok };
+        }));
+        pushSent = results.filter((item) => item.ok).length;
+        pushFailed = results.filter((item) => !item.ok).length;
+      }
+    } catch (pushError) {
+      console.error("BATTAL NET push delivery error:", pushError instanceof Error ? pushError.message : "unknown");
+      pushReason = "push_delivery_failed";
+    }
 
     return new Response(JSON.stringify({
-      push_sent: results.filter((item) => item.ok).length,
-      push_failed: results.filter((item) => !item.ok).length,
+      push_sent: pushSent,
+      push_failed: pushFailed,
+      push_reason: pushReason,
       email_sent: emailResult.sent,
       email_reason: emailResult.reason || null,
     }), { headers: { ...corsHeaders, "content-type": "application/json" } });
