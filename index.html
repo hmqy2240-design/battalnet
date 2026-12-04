@@ -1122,9 +1122,15 @@ const BATTAL_CLOUD_KEY='sb_publishable_rKNfoH2voaysXl6ylFLGMw_mmeRbsMB';
 let cloudClient=null,cloudUser=null,cloudReady=false,cloudSaving=false,cloudSaveAgain=false;
 let battalNativeFcmToken='';
 let battalFcmSyncBusy=false;
+function fcmDeviceStatus(message,isError=false){
+ let el=document.getElementById('battalFcmDeviceStatus');
+ if(!el){el=document.createElement('div');el.id='battalFcmDeviceStatus';el.style.cssText='position:fixed;bottom:52px;left:12px;z-index:100000;padding:8px 12px;border-radius:12px;background:#151515;border:1px solid #92743b;color:#e7d6a7;font-size:12px;max-width:calc(100vw - 24px);box-shadow:0 2px 10px #0008';document.body.appendChild(el)}
+ el.textContent=message;el.style.color=isError?'#ff9b9b':'#bfe8c8';
+}
 window.BattalNetSetFcmToken=function(token){
  if(typeof token==='string'&&token.length>20){
   battalNativeFcmToken=token;
+  fcmDeviceStatus('وصل رمز إشعارات أندرويد، جارٍ تسجيل هذا الجهاز…');
   syncBattalFcmToken().catch(e=>console.warn('FCM token sync failed',e));
  }
 };
@@ -1140,13 +1146,13 @@ async function syncBattalFcmToken(){
    return result;
   };
   await retryTemporaryCloud(save,3);
-  cloudStatus('تم ربط هذا الجهاز لاستقبال إشعارات الشكاوى ✓');
+  fcmDeviceStatus('تم تسجيل هذا الجهاز لاستقبال إشعارات الشكاوى ✓');
   const message=document.getElementById('complaintAlertMessage');
   if(message)message.textContent='هذا الجهاز مسجّل لاستقبال إشعارات الشكاوى حتى عند إغلاق التطبيق.';
   return true;
  }catch(error){
   console.warn('FCM token registration failed:',error);
-  cloudStatus('تعذّر تسجيل إشعارات الجهاز: '+(error.message||'خطأ غير معروف'),true);
+  fcmDeviceStatus('تعذّر تسجيل إشعارات الجهاز: '+(error.message||'خطأ غير معروف'),true);
   const message=document.getElementById('complaintAlertMessage');
   if(message)message.textContent='لم يتم ربط الجهاز بعد: '+(error.message||'تعذّر حفظ رمز الإشعارات');
   return false;
