@@ -604,9 +604,15 @@ function closePaymentCard(){document.getElementById('paymentCardModal').classLis
 async function sharePaymentCardImage(){
  const c=document.getElementById('paymentCardCanvas'),blob=await new Promise(resolve=>c.toBlob(resolve,'image/png'));
  if(!blob){alert('تعذر تجهيز صورة الإيصال');return;}
+ const title='إيصال دفع BATTAL NET',message='إيصال دفع للمشترك: '+(activePaymentCardInvoice?.name||'')+' · رقم الهاتف: '+(activePaymentCardInvoice?.phone||'غير مسجل');
+ if(window.AndroidShare&&typeof window.AndroidShare.shareImage==='function'){
+  if(window.AndroidShare.shareImage(c.toDataURL('image/png').split(',')[1],'BATTAL-NET-Payment-Receipt.png',title,message))return;
+  alert('تعذرت مشاركة صورة الإيصال. حاول مرة أخرى.');return;
+ }
  const file=new File([blob],'BATTAL-NET-Payment-Receipt.png',{type:'image/png'});
- if(!navigator.share||!navigator.canShare||!navigator.canShare({files:[file]})){alert('هذا المتصفح لا يدعم مشاركة الصور مباشرة. افتح الملف في Chrome على الهاتف وحاول مجدداً. لم يتم حفظ الصورة على الجهاز.');return;}
- try{await navigator.share({files:[file],title:'إيصال دفع BATTAL NET',text:'إيصال دفع للمشترك: '+(activePaymentCardInvoice?.name||'')+' · رقم الهاتف: '+(activePaymentCardInvoice?.phone||'غير مسجل')});}catch(e){if(e.name!=='AbortError')alert('تعذرت مشاركة الصورة. حاول مرة أخرى.');}
+ if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title,text:message});return;}catch(e){if(e.name==='AbortError')return;}}
+ const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='BATTAL-NET-Payment-Receipt.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
+ alert('تم تجهيز صورة الإيصال. إذا لم يبدأ الحفظ تلقائياً، اسمح بالتنزيلات من المتصفح.');
 }
 function openPaymentCardWhatsApp(){sharePaymentCardImage();}
 
@@ -1005,9 +1011,15 @@ function openStartCardWhatsApp(){shareStartCardImage();}
 async function shareStartCardImage(){
  const c=document.getElementById('startCardCanvas'),blob=await new Promise(resolve=>c.toBlob(resolve,'image/png'));
  if(!blob){alert('تعذر تجهيز صورة البطاقة');return;}
+ const title='بطاقة بداية الاشتراك',message='بطاقة بداية الاشتراك للمشترك: '+(activeStartCardSubscriber?.name||'')+' · رقم الهاتف: '+(activeStartCardSubscriber?.phone||'غير مسجل');
+ if(window.AndroidShare&&typeof window.AndroidShare.shareImage==='function'){
+  if(window.AndroidShare.shareImage(c.toDataURL('image/png').split(',')[1],'BATTAL-NET-Subscription-Start.png',title,message))return;
+  alert('تعذرت مشاركة صورة البطاقة. حاول مرة أخرى.');return;
+ }
  const file=new File([blob],'BATTAL-NET-Subscription-Start.png',{type:'image/png'});
- if(!navigator.share||!navigator.canShare||!navigator.canShare({files:[file]})){alert('هذا المتصفح لا يدعم مشاركة الصور مباشرة. افتح الملف في Chrome على الهاتف وحاول مجدداً. لم يتم حفظ الصورة على الجهاز.');return;}
- try{await navigator.share({files:[file],title:'بطاقة بداية الاشتراك',text:'بطاقة بداية الاشتراك للمشترك: '+(activeStartCardSubscriber?.name||'')+' · رقم الهاتف: '+(activeStartCardSubscriber?.phone||'غير مسجل')});}catch(e){if(e.name!=='AbortError')alert('تعذرت مشاركة الصورة. حاول مرة أخرى.');}
+ if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title,text:message});return;}catch(e){if(e.name==='AbortError')return;}}
+ const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='BATTAL-NET-Subscription-Start.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
+ alert('تم تجهيز صورة البطاقة. إذا لم يبدأ الحفظ تلقائياً، اسمح بالتنزيلات من المتصفح.');
 }
 function editSub(id){const s=subs.find(x=>x.id===id);if(!s)return;document.getElementById('editId').value=s.id;['name','phone','speed','price','notes'].forEach(k=>document.getElementById(k).value=s[k]??'');document.getElementById('planType').value=s.planType==='offer'?'offer':'normal';document.getElementById('offerMonths').value=s.offerMonths||1;handlePlanTypeChange();document.getElementById('startDateTime').value=(s.startDateTime||'').slice(0,10);document.getElementById('modalTitle').textContent='تعديل بيانات المشترك';fillAccountOptions(s.routerAccount);document.getElementById('modal').classList.add('open')}
 function showSavedStartCard(id){const s=subs.find(x=>x.id===id);if(!s)return;showSubscriptionStartCard(s)}

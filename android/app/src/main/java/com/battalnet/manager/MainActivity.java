@@ -8,7 +8,11 @@ import android.net.Uri;
 import android.media.AudioAttributes;
 import android.media.RingtoneManager;
 import android.os.*;
+import android.util.Base64;
 import android.webkit.*;
+import androidx.core.content.FileProvider;
+import java.io.File;
+import java.io.FileOutputStream;
 import android.graphics.Color;
 import org.json.JSONObject;
 import com.google.firebase.messaging.FirebaseMessaging;
@@ -46,6 +50,7 @@ public class MainActivity extends Activity {
         }
         setContentView(webView);
         webView.addJavascriptInterface(new NativeAlerts(this),"AndroidNotifications");
+        webView.addJavascriptInterface(new NativeShare(this),"AndroidShare");
         WebSettings s=webView.getSettings();
         s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setDatabaseEnabled(true);
         s.setAllowFileAccess(false); s.setAllowContentAccess(false);
@@ -92,6 +97,40 @@ public class MainActivity extends Activity {
             asked=true; requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},701);
         }
     }
+
+    private static class NativeShare {
+        final MainActivity a;
+        NativeShare(MainActivity activity){ this.a=activity; }
+        @JavascriptInterface public boolean shareImage(String base64, String filename, String title, String text) {
+            try {
+                if (base64 == null || base64.isEmpty()) return false;
+                byte[] bytes = Base64.decode(base64, Base64.DEFAULT);
+                if (bytes.length == 0 || bytes.length > 15 * 1024 * 1024) return false;
+                File dir = new File(a.getCacheDir(), "shared");
+                if (!dir.exists() && !dir.mkdirs()) return false;
+                String safeName = (filename == null ? "battal-image.png" : filename).replaceAll("[^A-Za-z0-9._-]", "_");
+                if (!safeName.toLowerCase().endsWith(".png")) safeName += ".png";
+                File file = new File(dir, safeName);
+                try (FileOutputStream stream = new FileOutputStream(file)) { stream.write(bytes); stream.flush(); }
+                Uri uri = FileProvider.getUriForFile(a, a.getPackageName() + ".fileprovider", file);
+                Intent send = new Intent(Intent.ACTION_SEND);
+                send.setType("image/png");
+                send.putExtra(Intent.EXTRA_STREAM, uri);
+                send.putExtra(Intent.EXTRA_SUBJECT, title == null ? "BATTAL NET" : title);
+                send.putExtra(Intent.EXTRA_TEXT, text == null ? "" : text);
+                send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                a.runOnUiThread(() -> {
+                    try { a.startActivity(Intent.createChooser(send, "مشاركة صورة BATTAL NET")); }
+                    catch (Exception e) { android.widget.Toast.makeText(a, "تعذرت فتح قائمة المشاركة", android.widget.Toast.LENGTH_LONG).show(); }
+                });
+                return true;
+            } catch (Exception e) {
+                android.util.Log.e("BATTAL_NET_SHARE", "Image share failed", e);
+                return false;
+            }
+        }
+    }
+
     private static class NativeAlerts{
         final MainActivity a; NativeAlerts(MainActivity a){this.a=a;}
         @JavascriptInterface public void show(String title,String body,String tag){
