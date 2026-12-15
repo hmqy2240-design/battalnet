@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<!-- BATTAL NET V135 -->
+<!-- BATTAL NET V136 -->
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#090909">
-<title>BATTAL NET V135 | بطال نت</title>
+<title>BATTAL NET V136 | بطال نت</title>
 <style>
 :root{--bg:#080909;--panel:#121313;--gold:#c6a45b;--gold2:#9e8248;--text:#f3f0e8;--muted:#aaa596;--line:#393326;--green:#82bd91;--red:#d47d72}
 .offer-countdown{display:inline-block;margin-top:5px;padding:3px 8px;border-radius:8px;background:rgba(198,164,91,.14);color:var(--gold);font-size:12px;font-weight:700}
@@ -517,7 +517,7 @@ function setDirectWhatsAppNumberLink(element,phone){
  if(international){element.href=whatsappBusinessUrl(international,welcomeWhatsAppMessage);element.removeAttribute('aria-disabled');element.style.pointerEvents='auto';element.style.opacity='1';element.title='فتح محادثة واتساب مع رسالة ترحيب جاهزة';}
  else{element.removeAttribute('href');element.setAttribute('aria-disabled','true');element.style.pointerEvents='none';element.style.opacity='.65';element.title='لا يوجد رقم مسجل للمشترك';}
 }
-function displaySyrianPhone(phone){const raw=String(phone||'').trim(),digits=raw.replace(/\D/g,'');if(/^\+?9639\d{8}$/.test(raw.replace(/[\s()-]/g,'')))return '0'+digits.slice(-9);if(/^009639\d{8}$/.test(raw.replace(/[\s()-]/g,'')))return '0'+digits.slice(-9);return raw}function whatsappCell(phone){const n=waNumber(phone);return n?'<a class="phone-link" href="'+whatsappBusinessUrl(n)+'" title="مراسلة عبر واتساب الأعمال">'+esc(displaySyrianPhone(phone))+'</a>':'—'}
+function displaySyrianPhone(phone){const raw=String(phone||'').trim(),digits=raw.replace(/\D/g,'');if(/^\+?9639\d{8}$/.test(raw.replace(/[\s()-]/g,'')))return '0'+digits.slice(-9);if(/^009639\d{8}$/.test(raw.replace(/[\s()-]/g,'')))return '0'+digits.slice(-9);return raw}function whatsappCell(phone){const raw=String(phone||'').trim();const dial=raw.replace(/[^0-9+*#,;]/g,'');return dial?'<a class="phone-link" href="tel:'+esc(dial)+'" title="اتصال هاتفي بالمشترك">'+esc(displaySyrianPhone(phone))+'</a>':'—'}
 function whatsappReminderLink(s){const n=waNumber(s.phone);if(!n||!s.active)return '';const due=subscriberReminderDueToday(s);const message=defaultBulkWhatsAppTemplate;const state=subscriberReminderColorState(s);return '<a class="wa-reminder '+state+'" href="'+whatsappBusinessUrl(n,message)+'" title="'+(due?'⚠️ حان موعد تذكير التسديد الشهري':state==='recent-paid'?'تم تسجيل دفعة خلال آخر 10 أيام':'إرسال تذكير الدفع عبر واتساب')+'">📩 تذكير واتساب</a>'}
 let bulkWhatsAppList=[],bulkWhatsAppIndex=-1;
 const defaultBulkWhatsAppTemplate='السلام عليكم ورحمة الله وبركاته 🌹\n\nزبائنا الكرام، نرجو منكم التكرم بتسديد قيمة الاشتراك الشهري.\n\nالمبلغ المستحق للتسديد، وشكرا\n\n𝑩𝑨𝑻𝑻𝑨𝑳 𝑵𝑬𝑻 💛';
