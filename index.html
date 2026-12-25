@@ -811,49 +811,47 @@ function loadInvoiceSignature(e){const f=e.target.files&&e.target.files[0];if(!f
 const RATE_META_KEY='battal_net_rate_meta_v1';
 function rateLabel(){const el=document.getElementById('rateText');el.style.direction='ltr';el.style.unicodeBidi='isolate';el.style.textAlign='right';el.textContent=rate?('1 USD = '+fmt(rate)+' ل.س جديدة · '+fmt(rate*100)+' قديمة'):'لم يتم جلب سعر الصرف بعد'}
 function manualRate(){const v=prompt('سعر 1 دولار بالليرة السورية الجديدة:',rate||'');if(v===null)return;const n=Number(v);if(n>0){rate=n;localStorage.setItem(RATEKEY,String(rate));localStorage.setItem(RATE_META_KEY,JSON.stringify({mode:'manual',time:new Date().toISOString()}));queueCloudSave();rateLabel();document.getElementById('rateTime').textContent='آخر تعديل يدوي · '+new Date().toLocaleString('en-GB');render()}else alert('أدخل رقماً صحيحاً')}
-/* V97: market-rate source switched to Liraty Aleppo; LiraScope retained as fallback. */
+/* V137: compare Aleppo market quotes from both providers and keep the highest valid sell rate. */
 async function refreshMarketRate(){
  const status=document.getElementById('rateTime');
- if(status)status.textContent='جارٍ جلب سعر السوق من مصدر حلب…';
+ if(status)status.textContent='جارٍ مقارنة أسعار السوق في حلب من المصادر المتاحة…';
  const parseTime=(v)=>{const d=v?new Date(v):new Date();return Number.isNaN(d.getTime())?new Date():d};
- const acceptRate=(n,time,source)=>{
-  const stamp=parseTime(time);
-  if(!Number.isFinite(n)||n<=0||n>100000)throw new Error('سعر غير صالح');
-  if(Date.now()-stamp.getTime()>48*60*60*1000)throw new Error('بيانات المصدر قديمة أكثر من 48 ساعة');
-  rate=n;localStorage.setItem(RATEKEY,String(rate));
-  localStorage.setItem(RATE_META_KEY,JSON.stringify({mode:'market',time:stamp.toISOString(),source}));
-  queueCloudSave();rateLabel();render();
-  if(status)status.textContent='تم تحديث سعر السوق · '+stamp.toLocaleString('en-GB')+' · '+source;
+ const candidates=[];
+ const addCandidate=(value,time,source)=>{
+  const n=Number(value),stamp=parseTime(time);
+  if(Number.isFinite(n)&&n>0&&n<=100000&&Date.now()-stamp.getTime()<=48*60*60*1000)
+   candidates.push({rate:n,time:stamp,source});
  };
- try{
-  // Liraty provides city-specific market quotes; use Aleppo because it is the relevant market for BATTAL NET.
-  const res=await fetch('https://liraty.com/api/v1/latest?city=aleppo',{cache:'no-store'});
-  if(!res.ok)throw new Error('Liraty HTTP '+res.status);
-  const data=await res.json();
-  const cityRate=(data.usd_by_city||[]).find(x=>String(x.city||'').toLowerCase()==='aleppo');
-  const usd=(data.rates||[]).find(x=>x.code==='USD');
-  const quote=cityRate||usd;
-  if(!quote)throw new Error('لم يصل سعر الدولار لحلب');
-  const sell=Number(quote.sell);
-  const n=Number.isFinite(sell)&&sell>0?sell:NaN;
-  acceptRate(n,data.updated_at||quote.updated_at,'Liraty · حلب');
-  return;
- }catch(primaryError){
-  try{
+ const requests=await Promise.allSettled([
+  (async()=>{
+   const res=await fetch('https://liraty.com/api/v1/latest?city=aleppo',{cache:'no-store'});
+   if(!res.ok)throw new Error('Liraty HTTP '+res.status);
+   const data=await res.json();
+   const city=(data.usd_by_city||[]).filter(x=>String(x.city||'').toLowerCase()==='aleppo');
+   const usd=(data.rates||[]).filter(x=>x.code==='USD');
+   [...city,...usd].forEach(q=>addCandidate(q.sell,q.updated_at||data.updated_at,'Liraty · حلب'));
+  })(),
+  (async()=>{
    const res=await fetch('https://lirascope.syria-cloud.sy/api/v1/rates/latest?currencies=USD&lang=ar',{cache:'no-store'});
    if(!res.ok)throw new Error('LiraScope HTTP '+res.status);
-   const data=await res.json();const arr=data.marketRates||data.effectiveRates||[];
-   const usd=arr.find(x=>x.currency==='USD');
-   const n=Number(usd&&usd.sell);
-   acceptRate(n,usd&&usd.timestampUtc||data.timestampUtc,'LiraScope · احتياطي');
-   if(status)status.textContent+=' (المصدر الاحتياطي؛ تعذّر المصدر الأساسي)';
-   return;
-  }catch(fallbackError){
-   let meta=null;try{meta=JSON.parse(localStorage.getItem(RATE_META_KEY)||'null')}catch{}
-   if(status)status.textContent=rate?'تعذّر تحديث المصدرين · نستخدم آخر سعر محفوظ'+(meta&&meta.time?' · آخر تحديث '+new Date(meta.time).toLocaleString('en-GB'):''):'تعذّر الاتصال بمصادر السوق؛ يمكنك إدخال السعر يدوياً';
-   rateLabel();
-  }
+   const data=await res.json(),arr=data.marketRates||data.effectiveRates||[];
+   const usd=arr.filter(x=>x.currency==='USD');
+   usd.forEach(q=>addCandidate(q.sell,q.timestampUtc||data.timestampUtc,'LiraScope · سعر السوق'));
+  })()
+ ]);
+ if(candidates.length){
+  candidates.sort((a,b)=>b.rate-a.rate);
+  const best=candidates[0],stamp=best.time;
+  rate=best.rate;
+  localStorage.setItem(RATEKEY,String(rate));
+  localStorage.setItem(RATE_META_KEY,JSON.stringify({mode:'market-highest',time:stamp.toISOString(),source:best.source,checkedAt:new Date().toISOString(),providers:candidates.length}));
+  queueCloudSave();rateLabel();render();
+  if(status)status.textContent='تم اعتماد أعلى سعر بيع متاح · '+best.source+' · '+stamp.toLocaleString('en-GB')+' · تمت مقارنة '+requests.filter(x=>x.status==='fulfilled').length+' مصدر';
+  return;
  }
+ let meta=null;try{meta=JSON.parse(localStorage.getItem(RATE_META_KEY)||'null')}catch{}
+ if(status)status.textContent=rate?'تعذّر تحديث مصدري السوق · نستخدم آخر سعر محفوظ'+(meta&&meta.time?' · آخر تحديث '+new Date(meta.time).toLocaleString('en-GB'):''):'تعذّر الاتصال بمصادر السوق؛ لا يوجد سعر حديث متاح';
+ rateLabel();
 }
 
 function toggleCurrency(){currency=currency==='USD'?'SYP':'USD';document.getElementById('currencyBtn').textContent=currency==='USD'?'عرض الأسعار بالليرة السورية':'عرض الأسعار بالدولار';render()}
@@ -1098,7 +1096,7 @@ async function loadCloudBackups(){
   const {data,error}=await cloudClient.from('battal_workspace_backups').select('id,created_at,backup_type,label').eq('owner_id',cloudUser.id).order('created_at',{ascending:false}).limit(30);
   if(error)throw error;
   if(!data||!data.length){body.innerHTML='<tr><td colspan="3">لا توجد نسخ احتياطية محفوظة بعد.</td></tr>';cloudBackupMessage('لا توجد نسخ محفوظة حالياً.');return}
-  body.innerHTML=data.map(x=>{const dt=new Date(x.created_at).toLocaleString('ar');const kind=x.backup_type==='pre_restore'?'نسخة أمان قبل الاستعادة':x.backup_type==='automatic'?'تلقائية':'يدوية';return `<tr><td>${esc(dt)}</td><td>${esc(x.label||kind)}</td><td><button type="button" class="primary" onclick="restoreCloudBackup('${esc(x.id)}')">استعادة</button> <button type="button" class="danger" onclick="deleteCloudBackup('${esc(x.id)}')">حذف</button></td></tr>`}).join('');
+  body.innerHTML=data.map(x=>{const dt=new Date(x.created_at).toLocaleString('en-GB');const kind=x.backup_type==='pre_restore'?'نسخة أمان قبل الاستعادة':x.backup_type==='automatic'?'تلقائية':'يدوية';return `<tr><td>${esc(dt)}</td><td>${esc(x.label||kind)}</td><td><button type="button" class="primary" onclick="restoreCloudBackup('${esc(x.id)}')">استعادة</button> <button type="button" class="danger" onclick="deleteCloudBackup('${esc(x.id)}')">حذف</button></td></tr>`}).join('');
   cloudBackupMessage('عدد النسخ المحفوظة: '+data.length+' · آخر 30 نسخة');
  }catch(e){body.innerHTML='<tr><td colspan="3">تعذّر تحميل النسخ.</td></tr>';cloudBackupMessage('تعذّر تحميل النسخ: '+(e.message||''),true)}
 }
@@ -1498,6 +1496,30 @@ function closeComplaints(){const m=document.getElementById('complaintsModal');if
 .complaint-link-panel{display:flex;flex-direction:column;align-items:stretch;gap:9px;margin:12px 0;padding:12px;border:1px solid #79643a;border-radius:12px;background:#14120e}.complaint-link-panel>b{display:block;text-align:right}.complaint-link-panel button{align-self:flex-start;min-width:190px}.complaint-link-preview{margin:8px 0;padding:9px;background:#080807;border-radius:8px;overflow-wrap:anywhere;color:#e7d29c;font-size:12px}.complaint-link-panel small{display:block;color:#a9d7a9;margin-top:7px}.complaint-link-panel p{font-size:12px;color:#b9aa85;margin:8px 0 0}
 .complaint-tabs{display:flex;flex-direction:column;align-items:stretch;gap:9px;margin:14px 0}.complaint-tabs button{display:flex;width:100%;min-height:54px;align-items:center;justify-content:space-between;text-align:right}.complaint-tabs button.active{background:#8b6b2c;color:#fff;border-color:#e1c47e}.complaint-tabs span{display:inline-flex;min-width:20px;justify-content:center;margin-right:5px;padding:1px 6px;border-radius:12px;background:#090909;color:#f5d98c}.complaints-list{display:grid;gap:11px}.complaint-card{border:1px solid #806b40;border-radius:13px;padding:13px;background:#11100de8}.complaint-card-head{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:8px}.complaint-card h3{margin:0;color:#e9cb83}.complaint-status{padding:5px 9px;border-radius:20px;background:#292419;color:#f0d99f;border:1px solid #8e7847;font-size:12px}.complaint-meta{display:grid;grid-template-columns:1fr;gap:8px;margin-top:10px;color:#e9e1d1;font-size:13px}.complaint-phone{color:#9ce0a9;text-decoration:underline}.complaint-details{white-space:pre-wrap;margin:10px 0 0;color:#e8dfce}.complaint-actions{display:flex;flex-direction:column;align-items:stretch;gap:8px;margin-top:12px}.complaint-actions>*{width:100%;text-align:center}.complaint-actions a{padding:9px 12px;border-radius:9px;background:#176b3a;color:white;text-decoration:none}.complaint-empty{padding:24px;text-align:center;color:#c9bd9e;border:1px dashed #79643a;border-radius:12px}
 </style>
+
+<script id="battalnet-western-digits-v137">
+/* Display and accept Western digits throughout the app, including dynamically rendered content. */
+(function(){
+ const western=s=>String(s).replace(/[٠-٩۰-۹]/g,ch=>String(ch.charCodeAt(0)>0x06ff?ch.charCodeAt(0)-0x06f0:ch.charCodeAt(0)-0x0660));
+ function normalize(root){
+  if(!root)return;
+  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+  const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
+  nodes.forEach(n=>{const v=western(n.nodeValue);if(v!==n.nodeValue)n.nodeValue=v});
+  if(root.nodeType===1){
+   ['placeholder','title','aria-label','value'].forEach(a=>{if(root.hasAttribute&&root.hasAttribute(a)){const v=western(root.getAttribute(a));if(v!==root.getAttribute(a))root.setAttribute(a,v)}});
+   if(root.matches&&root.matches('input,textarea')&&root.value){const v=western(root.value);if(v!==root.value)root.value=v}
+   if(root.querySelectorAll)root.querySelectorAll('input,textarea,[placeholder],[title],[aria-label]').forEach(el=>{
+    ['placeholder','title','aria-label','value'].forEach(a=>{if(el.hasAttribute(a)){const v=western(el.getAttribute(a));if(v!==el.getAttribute(a))el.setAttribute(a,v)}});
+    if((el.matches('input,textarea'))&&el.value){const v=western(el.value);if(v!==el.value)el.value=v}
+   });
+  }
+ }
+ document.addEventListener('input',e=>{const el=e.target;if(el&&/^(INPUT|TEXTAREA)$/.test(el.tagName)){const a=el.selectionStart,b=el.selectionEnd,v=western(el.value);if(v!==el.value){el.value=v;try{el.setSelectionRange(a,b)}catch{}}}},true);
+ const start=()=>{normalize(document.body);new MutationObserver(records=>records.forEach(r=>{if(r.type==='characterData')r.target.nodeValue=western(r.target.nodeValue);else r.addedNodes.forEach(n=>{if(n.nodeType===1||n.nodeType===3)normalize(n)})})).observe(document.body,{subtree:true,childList:true,characterData:true});};
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
+})();
+</script>
 </body></html>
 
 <style id="battal-v103-logo-responsive">
