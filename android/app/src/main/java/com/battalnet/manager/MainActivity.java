@@ -62,9 +62,16 @@ public class MainActivity extends Activity {
         webView.setWebViewClient(new WebViewClient(){
             @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){
                 Uri u=r.getUrl();
-                if("https".equalsIgnoreCase(u.getScheme()) &&
+                String scheme=u.getScheme()==null?"":u.getScheme().toLowerCase();
+                // Open subscriber phone numbers in Android's normal dialer.
+                if("tel".equals(scheme)){
+                    try{startActivity(new Intent(Intent.ACTION_DIAL,u));}
+                    catch(Exception e){android.widget.Toast.makeText(MainActivity.this,"تعذّر فتح تطبيق الاتصال",android.widget.Toast.LENGTH_LONG).show();}
+                    return true;
+                }
+                if("https".equalsIgnoreCase(scheme) &&
                    "hmqy2240-design.github.io".equalsIgnoreCase(u.getHost())) return false;
-                if("https".equalsIgnoreCase(u.getScheme())){
+                if("https".equalsIgnoreCase(scheme)){
                     try{startActivity(new Intent(Intent.ACTION_VIEW,u));}catch(Exception ignored){}
                 }
                 return true;
