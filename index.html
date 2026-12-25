@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<!-- BATTAL NET V137 -->
+<!-- BATTAL NET V138 -->
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#090909">
-<title>BATTAL NET V137 | بطال نت</title>
+<title>BATTAL NET V138 | بطال نت</title>
 <style>
 :root{--bg:#080909;--panel:#121313;--gold:#c6a45b;--gold2:#9e8248;--text:#f3f0e8;--muted:#aaa596;--line:#393326;--green:#82bd91;--red:#d47d72}
 .offer-countdown{display:inline-block;margin-top:5px;padding:3px 8px;border-radius:8px;background:rgba(198,164,91,.14);color:var(--gold);font-size:12px;font-weight:700}
@@ -811,49 +811,43 @@ function loadInvoiceSignature(e){const f=e.target.files&&e.target.files[0];if(!f
 const RATE_META_KEY='battal_net_rate_meta_v1';
 function rateLabel(){const el=document.getElementById('rateText');el.style.direction='ltr';el.style.unicodeBidi='isolate';el.style.textAlign='right';el.textContent=rate?('1 USD = '+fmt(rate)+' ل.س جديدة · '+fmt(rate*100)+' قديمة'):'لم يتم جلب سعر الصرف بعد'}
 function manualRate(){const v=prompt('سعر 1 دولار بالليرة السورية الجديدة:',rate||'');if(v===null)return;const n=Number(v);if(n>0){rate=n;localStorage.setItem(RATEKEY,String(rate));localStorage.setItem(RATE_META_KEY,JSON.stringify({mode:'manual',time:new Date().toISOString()}));queueCloudSave();rateLabel();document.getElementById('rateTime').textContent='آخر تعديل يدوي · '+new Date().toLocaleString('en-GB');render()}else alert('أدخل رقماً صحيحاً')}
-/* V137: compare Aleppo market quotes from both providers and keep the highest valid sell rate. */
+/* V138: use Liraty's documented free, no-key CORS API for Aleppo market sell rate.
+   LiraScope's latest API now requires a key, so it is intentionally not used. */
+let rateRefreshBusy=false,lastRateRefreshAt=0;
 async function refreshMarketRate(){
+ if(rateRefreshBusy)return;
+ rateRefreshBusy=true;lastRateRefreshAt=Date.now();
  const status=document.getElementById('rateTime');
- if(status)status.textContent='جارٍ مقارنة أسعار السوق في حلب من المصادر المتاحة…';
- const parseTime=(v)=>{const d=v?new Date(v):new Date();return Number.isNaN(d.getTime())?new Date():d};
- const candidates=[];
- const addCandidate=(value,time,source)=>{
-  const n=Number(value),stamp=parseTime(time);
-  if(Number.isFinite(n)&&n>0&&n<=100000&&Date.now()-stamp.getTime()<=48*60*60*1000)
-   candidates.push({rate:n,time:stamp,source});
- };
- const requests=await Promise.allSettled([
-  (async()=>{
-   const res=await fetch('https://liraty.com/api/v1/latest?city=aleppo',{cache:'no-store'});
-   if(!res.ok)throw new Error('Liraty HTTP '+res.status);
-   const data=await res.json();
-   const city=(data.usd_by_city||[]).filter(x=>String(x.city||'').toLowerCase()==='aleppo');
-   const usd=(data.rates||[]).filter(x=>x.code==='USD');
-   [...city,...usd].forEach(q=>addCandidate(q.sell,q.updated_at||data.updated_at,'Liraty · حلب'));
-  })(),
-  (async()=>{
-   const res=await fetch('https://lirascope.syria-cloud.sy/api/v1/rates/latest?currencies=USD&lang=ar',{cache:'no-store'});
-   if(!res.ok)throw new Error('LiraScope HTTP '+res.status);
-   const data=await res.json(),arr=data.marketRates||data.effectiveRates||[];
-   const usd=arr.filter(x=>x.currency==='USD');
-   usd.forEach(q=>addCandidate(q.sell,q.timestampUtc||data.timestampUtc,'LiraScope · سعر السوق'));
-  })()
- ]);
- if(candidates.length){
-  candidates.sort((a,b)=>b.rate-a.rate);
-  const best=candidates[0],stamp=best.time;
-  rate=best.rate;
+ if(status)status.textContent='جارٍ جلب سعر بيع الدولار في حلب من ليرتي…';
+ try{
+  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),12000);
+  let data;
+  try{
+   const res=await fetch('https://liraty.com/api/v1/latest?city=aleppo&_='+Date.now(),{cache:'no-store',signal:controller.signal,headers:{'Accept':'application/json'}});
+   if(!res.ok)throw new Error('HTTP '+res.status);
+   data=await res.json();
+  }finally{clearTimeout(timeout)}
+  const cityRows=Array.isArray(data.usd_by_city)?data.usd_by_city:[];
+  const rateRows=Array.isArray(data.rates)?data.rates:[];
+  const city=cityRows.find(x=>String(x.city||'').toLowerCase()==='aleppo');
+  const usd=rateRows.find(x=>String(x.code||'').toUpperCase()==='USD');
+  const value=Number(city?.sell||usd?.sell||0);
+  const stampValue=data.updated_at||city?.updated_at||usd?.updated_at;
+  const stamp=stampValue?new Date(stampValue):new Date();
+  const age=Date.now()-stamp.getTime();
+  if(!Number.isFinite(value)||value<=0||value>100000)throw new Error('لم يرجع المصدر سعر بيع صالحاً');
+  if(!Number.isFinite(stamp.getTime())||age>36*60*60*1000||age< -10*60*1000)throw new Error('بيانات السعر قديمة أو وقتها غير صالح');
+  rate=value;
   localStorage.setItem(RATEKEY,String(rate));
-  localStorage.setItem(RATE_META_KEY,JSON.stringify({mode:'market-highest',time:stamp.toISOString(),source:best.source,checkedAt:new Date().toISOString(),providers:candidates.length}));
-  queueCloudSave();rateLabel();render();
-  if(status)status.textContent='تم اعتماد أعلى سعر بيع متاح · '+best.source+' · '+stamp.toLocaleString('en-GB')+' · تمت مقارنة '+requests.filter(x=>x.status==='fulfilled').length+' مصدر';
-  return;
- }
- let meta=null;try{meta=JSON.parse(localStorage.getItem(RATE_META_KEY)||'null')}catch{}
- if(status)status.textContent=rate?'تعذّر تحديث مصدري السوق · نستخدم آخر سعر محفوظ'+(meta&&meta.time?' · آخر تحديث '+new Date(meta.time).toLocaleString('en-GB'):''):'تعذّر الاتصال بمصادر السوق؛ لا يوجد سعر حديث متاح';
- rateLabel();
+  localStorage.setItem(RATE_META_KEY,JSON.stringify({mode:'market-liraty-aleppo',time:stamp.toISOString(),source:'Liraty · حلب',checkedAt:new Date().toISOString()}));
+  rateLabel();render();queueCloudSave();
+  if(status)status.textContent='تم تحديث سعر البيع من ليرتي · حلب · '+stamp.toLocaleString('en-GB')+' · تحديث تلقائي كل 15 دقيقة';
+ }catch(e){
+  let meta=null;try{meta=JSON.parse(localStorage.getItem(RATE_META_KEY)||'null')}catch{}
+  if(status)status.textContent=(rate?'تعذّر جلب السعر الجديد؛ نعرض آخر سعر محفوظ':'تعذّر جلب سعر السوق حالياً')+(meta?.time?' · آخر تحديث '+new Date(meta.time).toLocaleString('en-GB'):'')+' · السبب: '+(e?.name==='AbortError'?'انتهت مهلة الاتصال':String(e?.message||e));
+  rateLabel();
+ }finally{rateRefreshBusy=false}
 }
-
 function toggleCurrency(){currency=currency==='USD'?'SYP':'USD';document.getElementById('currencyBtn').textContent=currency==='USD'?'عرض الأسعار بالليرة السورية':'عرض الأسعار بالدولار';render()}
 let subscriberListFilter='all';
 function setSubscriberListFilter(filter){subscriberListFilter=['all','active','ended'].includes(filter)?filter:'all';render()}
@@ -1340,7 +1334,7 @@ document.getElementById('loginTitle').textContent='أهلاً وسهلاً بك 
 document.getElementById('loginHint').textContent='يسعدنا وجودك معنا · أدخل بيانات الدخول للمتابعة.';
 document.getElementById('loginBtn').textContent='تسجيل الدخول';
 document.getElementById('loginPass').addEventListener('keydown',e=>{if(e.key==='Enter')loginAction()});
-rateLabel();applyOfficialSpeedPrices();ensureSubscriberStartDates();render();refreshMarketRate();setInterval(refreshMarketRate,30*60*1000);/* استعادة جلسة الدخول السحابية عند إعادة فتح التطبيق. */restoreCloudSession();setInterval(()=>{if(document.visibilityState==='visible'){processExpiredOffers();render();resumeCloudAfterBackground()}},60000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){processExpiredOffers();render()}});
+rateLabel();applyOfficialSpeedPrices();ensureSubscriberStartDates();render();refreshMarketRate();setInterval(refreshMarketRate,15*60*1000);/* استعادة جلسة الدخول السحابية عند إعادة فتح التطبيق. */restoreCloudSession();setInterval(()=>{if(document.visibilityState==='visible'){processExpiredOffers();render();resumeCloudAfterBackground()}},60000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){processExpiredOffers();render();if(Date.now()-lastRateRefreshAt>5*60*1000)refreshMarketRate()}});
 
 // ===== نظام شكاوى المشتركين V110 =====
 const COMPLAINT_TYPES=['مشكلة بالراوتر','تغيير كلمة المرور','طلب صيانة','أخرى'];
