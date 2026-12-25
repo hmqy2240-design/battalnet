@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<!-- BATTAL NET V136 -->
+<!-- BATTAL NET V137 -->
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#090909">
-<title>BATTAL NET V136 | بطال نت</title>
+<title>BATTAL NET V137 | بطال نت</title>
 <style>
 :root{--bg:#080909;--panel:#121313;--gold:#c6a45b;--gold2:#9e8248;--text:#f3f0e8;--muted:#aaa596;--line:#393326;--green:#82bd91;--red:#d47d72}
 .offer-countdown{display:inline-block;margin-top:5px;padding:3px 8px;border-radius:8px;background:rgba(198,164,91,.14);color:var(--gold);font-size:12px;font-weight:700}
@@ -1500,7 +1500,7 @@ function closeComplaints(){const m=document.getElementById('complaintsModal');if
 <script id="battalnet-western-digits-v137">
 /* Display and accept Western digits throughout the app, including dynamically rendered content. */
 (function(){
- const western=s=>String(s).replace(/[٠-٩۰-۹]/g,ch=>String(ch.charCodeAt(0)>0x06ff?ch.charCodeAt(0)-0x06f0:ch.charCodeAt(0)-0x0660));
+ const western=s=>String(s).replace(/[٠-٩۰-۹]/g,ch=>String(ch.charCodeAt(0)>=0x06f0?ch.charCodeAt(0)-0x06f0:ch.charCodeAt(0)-0x0660));
  function normalize(root){
   if(!root)return;
   const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
