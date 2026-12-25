@@ -9,6 +9,8 @@ import android.media.AudioAttributes;
 import android.media.RingtoneManager;
 import android.os.*;
 import android.util.Base64;
+import android.view.Display;
+import android.view.WindowManager;
 import android.webkit.*;
 import androidx.core.content.FileProvider;
 import java.io.File;
@@ -27,22 +29,8 @@ public class MainActivity extends Activity {
         super.onCreate(state);
         getWindow().setStatusBarColor(Color.rgb(9,9,9));
         getWindow().setNavigationBarColor(Color.BLACK);
-        // Prefer the highest refresh rate supported by the device display.
-        if (Build.VERSION.SDK_INT >= 23) {
-            try {
-                android.view.Display display = getWindowManager().getDefaultDisplay();
-                android.view.Display.Mode[] modes = display.getSupportedModes();
-                float bestRate = display.getRefreshRate();
-                for (android.view.Display.Mode mode : modes) {
-                    if (mode.getRefreshRate() > bestRate) bestRate = mode.getRefreshRate();
-                }
-                android.view.WindowManager.LayoutParams params = getWindow().getAttributes();
-                params.preferredRefreshRate = bestRate;
-                getWindow().setAttributes(params);
-            } catch (Exception ignored) {}
-        }
+        applyBestSupportedRefreshRate();
         createChannel();
-        // Android owns notification permission; no in-app bell toggle is required.
         askPermission();
         webView=new WebView(this);
         if (Build.VERSION.SDK_INT >= 26) {
@@ -63,7 +51,6 @@ public class MainActivity extends Activity {
             @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){
                 Uri u=r.getUrl();
                 String scheme=u.getScheme()==null?"":u.getScheme().toLowerCase();
-                // Open subscriber phone numbers in Android's normal dialer.
                 if("tel".equals(scheme)){
                     try{startActivity(new Intent(Intent.ACTION_DIAL,u));}
                     catch(Exception e){android.widget.Toast.makeText(MainActivity.this,"تعذّر فتح تطبيق الاتصال",android.widget.Toast.LENGTH_LONG).show();}
@@ -78,7 +65,6 @@ public class MainActivity extends Activity {
             }
             @Override public void onPageFinished(WebView v,String url){
                 super.onPageFinished(v,url);
-
                 FirebaseMessaging.getInstance().getToken().addOnSuccessListener(token -> {
                     String quoted = JSONObject.quote(token);
                     v.evaluateJavascript("if(window.BattalNetSetFcmToken){window.BattalNetSetFcmToken("+quoted+");}", null);
@@ -88,6 +74,34 @@ public class MainActivity extends Activity {
         });
         if(state!=null) webView.restoreState(state); else webView.loadUrl(HOME);
     }
+
+    // Select the fastest display mode the phone actually supports. A 60Hz phone
+    // remains at 60Hz; 90/120Hz devices can use their higher supported mode.
+    private void applyBestSupportedRefreshRate() {
+        try {
+            Display display = getWindowManager().getDefaultDisplay();
+            if (Build.VERSION.SDK_INT >= 23) {
+                Display.Mode best = null;
+                for (Display.Mode mode : display.getSupportedModes()) {
+                    if (best == null || mode.getRefreshRate() > best.getRefreshRate()) best = mode;
+                }
+                WindowManager.LayoutParams params = getWindow().getAttributes();
+                if (best != null) {
+                    params.preferredDisplayModeId = best.getModeId();
+                    params.preferredRefreshRate = best.getRefreshRate();
+                } else {
+                    params.preferredRefreshRate = display.getRefreshRate();
+                }
+                getWindow().setAttributes(params);
+            }
+        } catch (Exception ignored) {}
+    }
+
+    @Override public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) applyBestSupportedRefreshRate();
+    }
+
     private void createChannel(){
         if(Build.VERSION.SDK_INT>=26){
             NotificationChannel c=new NotificationChannel(CHANNEL,"تنبيهات بطال نت",NotificationManager.IMPORTANCE_HIGH);
