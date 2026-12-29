@@ -58,15 +58,15 @@
 <form id="complaintForm" novalidate>
 <label class="field-label" for="fullName">الاسم الكامل</label><input id="fullName" autocomplete="name" maxlength="120" required placeholder="اكتب اسمك الكامل">
 <label class="field-label" for="phone">رقم الهاتف</label><input id="phone" inputmode="tel" autocomplete="tel" maxlength="30" required placeholder="اكتب رقم الهاتف للتواصل معك">
-<label class="field-label" for="speed">سرعة الاشتراك</label><input id="speed" maxlength="40" required placeholder="مثال: 5 Mbps">
+<label class="field-label" for="speed">سرعة الاشتراك</label><input id="speed" maxlength="40" required placeholder="أدخل سرعة اشتراكك">
 <label class="field-label">نوع الشكوى</label><div class="types">
-<label class="type"><input type="radio" name="kind" value="مشكلة بالراوتر" required> مشكلة بالراوتر</label>
-<label class="type"><input type="radio" name="kind" value="تغيير كلمة المرور"> تغيير كلمة المرور</label>
-<label class="type"><input type="radio" name="kind" value="طلب صيانة"> طلب صيانة</label>
-<label class="type"><input type="radio" name="kind" value="أخرى"> أخرى</label>
+<label class="type"><input type="radio" name="kind" value="طلب صيانة" required> طلب صيانة</label>
+<label class="type"><input type="radio" name="kind" value="طلب تغيير كلمة السر"> طلب تغيير كلمة السر</label>
+<label class="type"><input type="radio" name="kind" value="طلب سبب ضعف النت"> طلب سبب ضعف النت</label>
+<label class="type"><input type="radio" name="kind" value="طلب بعنوان آخر"> طلب بعنوان آخر</label>
 </div>
 <div id="otherBox" class="hidden"><label class="field-label" for="details">تفاصيل المشكلة (إجباري)</label><textarea id="details" maxlength="1000" placeholder="اشرح المشكلة أو طلبك بالتفصيل"></textarea></div>
-<p class="hint">يمكنك كتابة الاسم ورقم الهاتف اللذين تختارهما، ولا يشترط مطابقتهما لبيانات المشتركين. لن يتم إرسال أي رسالة واتساب تلقائياً.</p>
+<p class="hint">يرجى إدخال بياناتك الصحيحة حتى يتمكن فريق بطّال نت من متابعة طلبك.</p>
 <button class="send" id="sendBtn" type="submit">إرسال الشكوى</button><div class="msg" id="msg" role="status" aria-live="polite"></div>
 </form></main>
 <script>
@@ -80,7 +80,7 @@ if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.se
 if(!window.supabase||!window.supabase.createClient){document.addEventListener('DOMContentLoaded',()=>{const m=document.getElementById('msg');if(m)m.textContent='تعذّر تحميل خدمة الاتصال. تأكد من الإنترنت ثم أعد فتح التطبيق.';});}
 const client=window.supabase?.createClient?window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:false,autoRefreshToken:false}}):null;
 const form=document.getElementById('complaintForm'),otherBox=document.getElementById('otherBox'),details=document.getElementById('details'),msg=document.getElementById('msg'),btn=document.getElementById('sendBtn');
-document.querySelectorAll('input[name="kind"]').forEach(r=>r.addEventListener('change',()=>{const isOther=document.querySelector('input[name="kind"]:checked')?.value==='أخرى';otherBox.classList.toggle('hidden',!isOther);details.required=isOther;if(!isOther)details.value='';}));
+document.querySelectorAll('input[name="kind"]').forEach(r=>r.addEventListener('change',()=>{const isOther=document.querySelector('input[name="kind"]:checked')?.value==='طلب بعنوان آخر';otherBox.classList.toggle('hidden',!isOther);details.required=isOther;if(!isOther)details.value='';}));
 async function loadTrackingStatus(){
  const params=new URLSearchParams(location.search),ticket=params.get('ticket'),key=params.get('key');
  if(!ticket||!key)return false;
