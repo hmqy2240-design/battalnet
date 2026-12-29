@@ -85,7 +85,7 @@ async function loadTrackingStatus(){
  const params=new URLSearchParams(location.search),ticket=params.get('ticket'),key=params.get('key');
  if(!ticket||!key)return false;
  const panel=document.getElementById('trackingPanel'),form=document.getElementById('complaintForm'),sub=document.querySelector('.sub');
- panel.classList.remove('hidden');form.classList.add('hidden');if(sub)sub.textContent='يمكنك متابعة آخر تحديث لحالة طلبك من هنا.';
+ panel.classList.remove('hidden');form.classList.add('hidden');document.getElementById('homeMenu')?.classList.add('hidden');if(sub)sub.textContent='يمكنك متابعة آخر تحديث لحالة طلبك من هنا.';
  document.getElementById('trackingCode').textContent=ticket;
  async function refresh(){
   const status=document.getElementById('trackingStatus'),updated=document.getElementById('trackingUpdated');
@@ -137,6 +137,7 @@ document.querySelectorAll('[data-view]').forEach(button=>button.addEventListener
 }));
 document.querySelectorAll('.back-home').forEach(button=>button.addEventListener('click',()=>{
  document.querySelectorAll('.service-view').forEach(v=>v.classList.add('hidden'));
+ document.getElementById('complaintForm').classList.add('hidden');document.querySelector('.sub').classList.add('hidden');
  document.getElementById('homeMenu').classList.remove('hidden');
 }));
 document.getElementById('complaintForm').classList.add('hidden');
