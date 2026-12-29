@@ -149,7 +149,7 @@ document.getElementById('reviewStart').addEventListener('click',()=>{
  const v=document.getElementById('reviewIdentity').value.trim();
  document.getElementById('reviewMsg').textContent=v?'سيتم تفعيل التحقق الآمن قبل عرض أي معلومات دفع.':'يرجى إدخال بيانات حسابك أولاً.';
 });
-\n
+
 async function recordPortalVisit(){
  if(!client||!ownerIsValid)return;
  try{
