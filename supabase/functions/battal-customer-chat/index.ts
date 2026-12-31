@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { SignJWT, importPKCS8 } from "npm:jose@5.9.6";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -22,6 +23,63 @@ function randomToken() {
   const bytes = crypto.getRandomValues(new Uint8Array(32));
   return Array.from(bytes).map((x) => x.toString(16).padStart(2, "0")).join("");
 }
+
+async function firebaseAccessToken(serviceAccount: any): Promise<string> {
+  const key = await importPKCS8(serviceAccount.private_key, "RS256");
+  const now = Math.floor(Date.now() / 1000);
+  const assertion = new SignJWT({ scope: "https://www.googleapis.com/auth/firebase.messaging" })
+    .setProtectedHeader({ alg: "RS256", typ: "JWT" })
+    .setIssuer(serviceAccount.client_email)
+    .setSubject(serviceAccount.client_email)
+    .setAudience("https://oauth2.googleapis.com/token")
+    .setIssuedAt(now)
+    .setExpirationTime(now + 3600)
+    .sign(key);
+  const response = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion: await assertion }),
+  });
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error_description || result.error || "Firebase OAuth failed");
+  return result.access_token;
+}
+async function notifyAdminOfCustomerMessage(db: any, ownerId: string, subscriberName: string, messageBody: string) {
+  try {
+    const serviceAccount = JSON.parse(Deno.env.get("FIREBASE_SERVICE_ACCOUNT") || "{}");
+    if (!serviceAccount.project_id || !serviceAccount.private_key || !serviceAccount.client_email) {
+      console.warn("BATTAL chat push skipped: Firebase service account unavailable");
+      return;
+    }
+    const { data: rows, error } = await db.from("battal_fcm_tokens").select("token").eq("owner_id", ownerId);
+    if (error) throw error;
+    const tokens = [...new Set((rows || []).map((row: any) => row.token).filter(Boolean))];
+    if (!tokens.length) return;
+    const accessToken = await firebaseAccessToken(serviceAccount);
+    const title = "رسالة جديدة من " + String(subscriberName || "مشترك").slice(0, 70);
+    const body = String(messageBody || "").slice(0, 140);
+    const results = await Promise.all(tokens.map(async (token: string) => {
+      const response = await fetch(`https://fcm.googleapis.com/v1/projects/${serviceAccount.project_id}/messages:send`, {
+        method: "POST",
+        headers: { authorization: `Bearer ${accessToken}`, "content-type": "application/json" },
+        body: JSON.stringify({
+          message: {
+            token,
+            notification: { title, body },
+            data: { title, body, type: "new_chat_message" },
+            android: { priority: "HIGH", notification: { channel_id: "battal_net_alerts_v2", sound: "default" } },
+          },
+        }),
+      });
+      if (!response.ok) console.error("BATTAL chat FCM send failed:", response.status, (await response.text()).slice(0, 300));
+      return response.ok;
+    }));
+    console.info(JSON.stringify({ event: "battal_chat_push_summary", tokens_found: tokens.length, push_sent: results.filter(Boolean).length }));
+  } catch (error) {
+    console.error("BATTAL chat push failed:", error instanceof Error ? error.message : "unknown");
+  }
+}
+
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -122,6 +180,7 @@ Deno.serve(async (req: Request) => {
         sender: "customer", body,
       });
       if (error) throw error;
+      await notifyAdminOfCustomerMessage(db, ownerId, String(conversation.subscriber_name || "مشترك"), body);
     } else if (op !== "messages") {
       return reply(400, { ok: false, error: "invalid_operation" });
     }
