@@ -897,7 +897,10 @@ function subscriberReminderDueDate(s){
 }
 function subscriberReminderColorState(s){
  const now=new Date(),paidAt=subscriberReminderPaidAt(s),due=subscriberReminderDueDate(s);
+ // أي دفعة حديثة تبقى صفراء لمدة 10 أيام، حتى لو كان موعد الاستحقاق قد حان.
  if(paidAt){const paidTime=new Date(paidAt).getTime(),age=now.getTime()-paidTime;if(Number.isFinite(paidTime)&&age>=0&&age<10*24*60*60*1000)return 'recent-paid';}
+ // المشترك الذي لم يسجل أي دفعة ويملك حالة تذكير قديمة يبقى أحمر ولا يتحول للأخضر بسبب nextDueDate قديم/غير مضبوط.
+ if(s&&s.active!==false&&s.reminderLegacyRed&&!paidAt)return 'due';
  if(due&&!isNaN(due)&&now>=due)return 'due';
  return 'not-due';
 }
