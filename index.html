@@ -1355,7 +1355,7 @@ function notifyNewComplaint(r){
  }catch(e){console.warn('Browser notification unavailable',e)}
 }
 function complaintStatusLabel(status){
- const labels={new:'جديدة',processing:'قيد المعالجة',resolved:'تم الحل'};
+ const labels={new:'جديدة',processing:'قيد المعالجة',resolved:'تم الحل',rejected:'مرفوض'};
  return labels[String(status||'new')]||'جديدة';
 }
 function complaintCard(r){
@@ -1363,15 +1363,16 @@ function complaintCard(r){
  const wa=whatsappBusinessUrl(r.phone,waMessage);
  const details=r.request_details||r.details||'';
  const cardKey='complaintDetails_'+String(r.id).replace(/[^a-zA-Z0-9_-]/g,'');
- return `<article class="complaint-card complaint-card-collapsed"><button type="button" class="complaint-summary" aria-expanded="false" onclick="toggleComplaintDetails('${cardKey}',this)"><span><b>${esc(r.request_type||'شكوى')}</b><small>${esc(r.subscriber_name||'—')} · ${esc(r.request_code||('#'+r.id))}</small></span><span class="complaint-summary-arrow">⌄</span></button><div class="complaint-detail-body" id="${cardKey}"><div class="complaint-card-head"><h3>${esc(r.request_type||'شكوى')}</h3><span class="complaint-status">${complaintStatusLabel(r.status)}</span></div><div class="complaint-meta"><div><b>رقم الطلب:</b> <strong dir="ltr">${esc(r.request_code||('#'+r.id))}</strong></div><div><b>الاسم:</b> ${esc(r.subscriber_name||'—')}</div><div><b>الهاتف:</b> <a href="${wa}" target="_blank" rel="noopener" class="complaint-phone">${esc(r.phone||'—')}</a></div><div><b>سرعة الاشتراك:</b> ${esc(r.speed||'—')}</div><div><b>التاريخ:</b> ${new Date(r.created_at).toLocaleString('en-GB')}</div></div>${details?`<p class="complaint-details"><b>التفاصيل:</b> ${esc(details)}</p>`:''}<div class="complaint-actions"><a href="${wa}" target="_blank" rel="noopener">فتح واتساب</a><button type="button" onclick="updateComplaint('${String(r.id).replace(/'/g,'')}','new')">جديدة</button><button type="button" onclick="updateComplaint('${String(r.id).replace(/'/g,'')}','processing')">قيد المعالجة</button><button type="button" class="complaint-delete-btn" onclick="updateComplaint('${String(r.id).replace(/'/g,'')}','resolved')">تم الحل · حذف الشكوى</button></div></div></article>`;
+ return `<article class="complaint-card complaint-card-collapsed"><button type="button" class="complaint-summary" aria-expanded="false" onclick="toggleComplaintDetails('${cardKey}',this)"><span><b>${esc(r.request_type||'شكوى')}</b><small>${esc(r.subscriber_name||'—')} · ${esc(r.request_code||('#'+r.id))}</small></span><span class="complaint-summary-arrow">⌄</span></button><div class="complaint-detail-body" id="${cardKey}"><div class="complaint-card-head"><h3>${esc(r.request_type||'شكوى')}</h3><span class="complaint-status">${complaintStatusLabel(r.status)}</span></div><div class="complaint-meta"><div><b>رقم الطلب:</b> <strong dir="ltr">${esc(r.request_code||('#'+r.id))}</strong></div><div><b>الاسم:</b> ${esc(r.subscriber_name||'—')}</div><div><b>الهاتف:</b> <a href="${wa}" target="_blank" rel="noopener" class="complaint-phone">${esc(r.phone||'—')}</a></div><div><b>سرعة الاشتراك:</b> ${esc(r.speed||'—')}</div><div><b>التاريخ:</b> ${new Date(r.created_at).toLocaleString('en-GB')}</div></div>${details?`<p class="complaint-details"><b>التفاصيل:</b> ${esc(details)}</p>`:''}<div class="complaint-actions"><a href="${wa}" target="_blank" rel="noopener">فتح واتساب</a><button type="button" onclick="updateComplaint('${String(r.id).replace(/'/g,'')}','new')">جديدة</button><button type="button" onclick="updateComplaint('${String(r.id).replace(/'/g,'')}','processing')">قيد المعالجة</button><button type="button" class="complaint-delete-btn" onclick="updateComplaint('${String(r.id).replace(/'/g,'')}','resolved')">تم الحل</button><button type="button" onclick="updateComplaint('${String(r.id).replace(/'/g,'')}','rejected')">مرفوض</button></div></div></article>`;
 }
 function toggleComplaintDetails(id,btn){const el=document.getElementById(id);if(!el)return;const card=el.closest('.complaint-card');const opened=card.classList.toggle('complaint-card-open');btn.setAttribute('aria-expanded',opened?'true':'false');}
-function toggleComplaintGroup(k){['new','processing'].forEach(x=>{const g=document.getElementById('complaintGroup_'+x);if(g)g.classList.toggle('open',x===k&& !g.classList.contains('open'));});}
+function toggleComplaintGroup(k){['new','processing','closed'].forEach(x=>{const g=document.getElementById('complaintGroup_'+x);if(g)g.classList.toggle('open',x===k&& !g.classList.contains('open'));});}
 function renderComplaintTab(){
- ['new','processing'].forEach(k=>{
+ ['new','processing','closed'].forEach(k=>{
   const list=document.getElementById('complaintsList_'+k);if(!list)return;
-  const items=complaintCache.filter(x=>(x.status||'new')===k);
-  list.innerHTML=items.length?items.map(complaintCard).join(''):`<div class="complaint-empty">لا توجد ${k==='new'?'شكاوى جديدة':'شكاوى قيد المعالجة'} حالياً.</div>`;
+  const items=complaintCache.filter(x=>k==='closed'?['resolved','rejected'].includes(x.status||'new'):(x.status||'new')===k);
+  const empty=k==='new'?'شكاوى جديدة':k==='processing'?'شكاوى قيد المعالجة':'طلبات مغلقة';
+  list.innerHTML=items.length?items.map(complaintCard).join(''):`<div class="complaint-empty">لا توجد ${empty} حالياً.</div>`;
   const n=document.getElementById('complaintCount_'+k);if(n)n.textContent=String(items.length);
  });
 }
@@ -1399,11 +1400,11 @@ async function loadComplaints(){
   const badge=document.getElementById('complaintsBellCount');if(badge){badge.textContent=String(fresh);badge.style.display=fresh?'inline-flex':'none'}
   renderComplaintTab();
  }catch(e){
-  ['new','processing'].forEach(k=>{const list=document.getElementById('complaintsList_'+k);if(list)list.innerHTML='<p style="color:#ffaaaa">تعذّر تحميل الشكاوى: '+esc(e.message)+'</p>'});
+  ['new','processing','closed'].forEach(k=>{const list=document.getElementById('complaintsList_'+k);if(list)list.innerHTML='<p style="color:#ffaaaa">تعذّر تحميل الشكاوى: '+esc(e.message)+'</p>'});
  }
 }
 async function updateComplaint(id,status){
- if(!['new','processing','resolved'].includes(status))return;
+ if(!['new','processing','resolved','rejected'].includes(status))return;
  try{const {error}=await cloudClient.from('battal_service_requests').update({status,updated_at:new Date().toISOString()}).eq('id',id).eq('owner_id',cloudUser.id);if(error)throw error;await loadComplaints()}catch(e){alert('تعذّر تحديث حالة الشكوى: '+e.message)}
 }
 async function deleteComplaint(id,solved=false){
@@ -1538,6 +1539,7 @@ function closeComplaints(){const m=document.getElementById('complaintsModal');if
   <div class="complaint-groups">
    <section class="complaint-group" id="complaintGroup_new"><div class="complaint-group-head" role="button" tabindex="0" onclick="toggleComplaintGroup('new')" onkeydown="if(event.key==='Enter'||event.key===' ')toggleComplaintGroup('new')"><h3>الشكاوى الجديدة</h3><span id="complaintCount_new">0</span><span class="complaint-group-arrow">⌄</span></div><div id="complaintsList_new" class="complaint-group-list">جارٍ تحميل الشكاوى…</div></section>
    <section class="complaint-group" id="complaintGroup_processing"><div class="complaint-group-head" role="button" tabindex="0" onclick="toggleComplaintGroup('processing')" onkeydown="if(event.key==='Enter'||event.key===' ')toggleComplaintGroup('processing')"><h3>قيد المعالجة</h3><span id="complaintCount_processing">0</span><span class="complaint-group-arrow">⌄</span></div><div id="complaintsList_processing" class="complaint-group-list"><div class="complaint-empty">لا توجد طلبات.</div></div></section>
+   <section class="complaint-group" id="complaintGroup_closed"><div class="complaint-group-head" role="button" tabindex="0" onclick="toggleComplaintGroup('closed')" onkeydown="if(event.key==='Enter'||event.key===' ')toggleComplaintGroup('closed')"><h3>تم الحل / مرفوض</h3><span id="complaintCount_closed">0</span><span class="complaint-group-arrow">⌄</span></div><div id="complaintsList_closed" class="complaint-group-list"><div class="complaint-empty">لا توجد طلبات مغلقة.</div></div></section>
   </div>
  </div>
 </div>
