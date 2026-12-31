@@ -96,7 +96,7 @@ async function loadTrackingStatus(){
    if(!data||!data.ok){status.textContent='تعذّر العثور على الطلب. تأكد من فتح رابط المتابعة الصحيح.';updated.textContent='';return}
    const labels={new:'تم استلام الشكوى وهي بانتظار المراجعة',processing:'شكواك قيد المعالجة حالياً',resolved:'تم حل الشكوى وإغلاق الطلب'};
    status.textContent=labels[data.status]||'حالة الطلب: '+data.status;
-   updated.textContent='آخر تحديث: '+new Date(data.updated_at||data.created_at).toLocaleString('ar');
+   updated.textContent='آخر تحديث: '+new Date(data.updated_at||data.created_at).toLocaleString('en-GB');
   }catch(err){console.error(err);status.textContent='تعذّر جلب الحالة حالياً. حاول مرة أخرى.';updated.textContent=''}
  }
  document.getElementById('refreshTracking').addEventListener('click',refresh);
@@ -165,4 +165,27 @@ async function recordPortalVisit(){
 recordPortalVisit();
 
 loadTrackingStatus();
-</script></body></html>
+</script>
+<script id="battal-help-western-digits-v1">
+/* Keep all visible and entered digits Western, including dynamically added status text. */
+(function(){
+ const western=s=>String(s).replace(/[٠-٩۰-۹]/g,ch=>String(ch.charCodeAt(0)>=0x06f0?ch.charCodeAt(0)-0x06f0:ch.charCodeAt(0)-0x0660));
+ function normalize(root){
+  if(!root)return;
+  if(root.nodeType===3){const v=western(root.nodeValue);if(v!==root.nodeValue)root.nodeValue=v;return;}
+  if(root.nodeType!==1&&root!==document)return;
+  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),nodes=[];
+  while(walker.nextNode())nodes.push(walker.currentNode);
+  nodes.forEach(n=>{const v=western(n.nodeValue);if(v!==n.nodeValue)n.nodeValue=v;});
+  const els=root===document?[...document.querySelectorAll('input,textarea,[placeholder],[title],[aria-label]')]:[...(root.matches?.('input,textarea,[placeholder],[title],[aria-label]')?[root]:[]),...(root.querySelectorAll?.('input,textarea,[placeholder],[title],[aria-label]')||[])];
+  els.forEach(el=>{
+   ['placeholder','title','aria-label','value'].forEach(a=>{if(el.hasAttribute(a)){const v=western(el.getAttribute(a));if(v!==el.getAttribute(a))el.setAttribute(a,v);}});
+   if(el.matches('input,textarea')&&el.value){const v=western(el.value);if(v!==el.value)el.value=v;}
+  });
+ }
+ document.addEventListener('input',e=>{const el=e.target;if(el&&/^(INPUT|TEXTAREA)$/.test(el.tagName)){const a=el.selectionStart,b=el.selectionEnd,v=western(el.value);if(v!==el.value){el.value=v;try{el.setSelectionRange(a,b)}catch(_){}}}},true);
+ const start=()=>{normalize(document);new MutationObserver(records=>records.forEach(r=>{if(r.type==='characterData'){const v=western(r.target.nodeValue);if(v!==r.target.nodeValue)r.target.nodeValue=v;}else r.addedNodes.forEach(n=>normalize(n));})).observe(document.body,{subtree:true,childList:true,characterData:true});};
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
+})();
+</script>
+</body></html>
