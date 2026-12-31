@@ -855,16 +855,22 @@ let monthlyReminderShownThisOpen=false;
 function subscriberReminderDate(s){
  const raw=String(s&&s.startDateTime||'').slice(0,10);
  const m=raw.match(/^(\d{4})-(\d{2})-(\d{2})$/);
- if(m){const d=new Date(Number(m[1]),Number(m[2])-1,Number(m[3]));if(!isNaN(d))return d;}
- if(s&&s.subscriptionStartedAt){const d=new Date(s.subscriptionStartedAt);if(!isNaN(d))return d;}
- const now=new Date();return new Date(now.getFullYear(),now.getMonth(),1);
+ if(m){const year=Number(m[1]),month=Number(m[2])-1;return new Date(year,month,Math.min(30,new Date(year,month+1,0).getDate()));}
+ if(s&&s.subscriptionStartedAt){const d=new Date(s.subscriptionStartedAt);if(!isNaN(d))return new Date(d.getFullYear(),d.getMonth(),Math.min(30,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()));}
+ const now=new Date();return new Date(now.getFullYear(),now.getMonth(),Math.min(30,new Date(now.getFullYear(),now.getMonth()+1,0).getDate()));
 }
 function ensureSubscriberStartDates(){
- const now=new Date(),fallback=localDateValue(new Date(now.getFullYear(),now.getMonth(),1));let changed=false;
- subs.forEach(s=>{const raw=String(s.startDateTime||'').slice(0,10);if(!/^\d{4}-\d{2}-\d{2}$/.test(raw)){
-   if(s.subscriptionStartedAt){const d=new Date(s.subscriptionStartedAt);s.startDateTime=!isNaN(d)?localDateValue(d):fallback;}else{s.startDateTime=fallback;}
-   changed=true;
- }});
+ let changed=false;
+ subs.forEach(s=>{
+  const raw=String(s.startDateTime||'').slice(0,10),m=raw.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  let d=null;
+  if(m)d=new Date(Number(m[1]),Number(m[2])-1,1);
+  else if(s.subscriptionStartedAt){const old=new Date(s.subscriptionStartedAt);if(!isNaN(old))d=new Date(old.getFullYear(),old.getMonth(),1);}
+  if(!d){const now=new Date();d=new Date(now.getFullYear(),now.getMonth(),1);}
+  const day=Math.min(30,new Date(d.getFullYear(),d.getMonth()+1,0).getDate());
+  const normalized=localDateValue(new Date(d.getFullYear(),d.getMonth(),day));
+  if(raw!==normalized){s.startDateTime=normalized;changed=true;}
+ });
  if(changed){localStorage.setItem(KEY,JSON.stringify(subs));if(cloudUser&&cloudReady)queueCloudSave();}
  return changed;
 }
@@ -882,19 +888,20 @@ if(localStorage.getItem(REMINDER_LEGACY_MIGRATION_KEY)!=='1'){
  localStorage.setItem(REMINDER_LEGACY_MIGRATION_KEY,'1');
 }
 function subscriberReminderDueDate(s){
- const stored=s&&s.nextDueDate?new Date(s.nextDueDate):null;if(stored&&!isNaN(stored))return stored;
+ const stored=s&&s.nextDueDate?new Date(s.nextDueDate):null;
+ if(stored&&!isNaN(stored))return stored;
  const invoices=Array.isArray(s&&s.invoices)?s.invoices:[],latest=invoices.filter(x=>x&&x.date).slice().sort((a,b)=>new Date(b.date).getTime()-new Date(a.date).getTime())[0];
  if(latest){const saved=latest.paidThroughDate?new Date(latest.paidThroughDate):null;if(saved&&!isNaN(saved))return saved;const paidAt=new Date(latest.date);if(!isNaN(paidAt))return addMonthsClamped(paidAt,Math.max(1,Number(latest.paidMonths)||1));}
- return null;
+ const start=subscriberReminderDate(s),now=new Date();
+ let due=new Date(start.getFullYear(),start.getMonth(),start.getDate());
+ while(due<=now)due=addMonthsClamped(due,1);
+ return due;
 }
 function subscriberReminderColorState(s){
  const now=new Date(),paidAt=subscriberReminderPaidAt(s),due=subscriberReminderDueDate(s);
- // أي مشترك لديه دفعة مسجلة: أصفر لأول 10 أيام من أحدث دفعة، ثم أخضر.
- // لا نعيده للأحمر بسبب يوم 29 ما دامت هناك دفعة مسجلة؛ ننتظر دورة تذكير جديدة بعد الاستحقاق.
- if(paidAt){const paidTime=new Date(paidAt).getTime(),age=now.getTime()-paidTime;if(Number.isFinite(paidTime)&&age>=0&&age<10*24*60*60*1000)return 'recent-paid';if(due&& !isNaN(due) && now<due)return 'not-due';return 'not-due';}
- if(s&&s.reminderLegacyRed)return 'due';
- const lastDay=new Date(now.getFullYear(),now.getMonth()+1,0).getDate();
- return now.getDate()>=Math.min(29,lastDay)?'due':'not-due';
+ if(paidAt){const paidTime=new Date(paidAt).getTime(),age=now.getTime()-paidTime;if(Number.isFinite(paidTime)&&age>=0&&age<10*24*60*60*1000)return 'recent-paid';}
+ if(due&&!isNaN(due)&&now>=due)return 'due';
+ return 'not-due';
 }
 function subscriberReminderDueToday(s){return subscriberReminderColorState(s)==='due'}
 function showSubscriberReminder(id){const s=subs.find(x=>String(x.id)===String(id));if(!s)return;const due=s.nextDueDate?new Date(s.nextDueDate):subscriberReminderDate(s);alert('⚠️ تذكير بطال نت\n\nحان موعد تذكير المشترك: '+(s.name||'—')+'\nتاريخ الاستحقاق: '+due.toLocaleDateString('en-GB'));}
