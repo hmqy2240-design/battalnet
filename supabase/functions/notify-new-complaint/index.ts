@@ -113,7 +113,7 @@ Deno.serve(async (req) => {
     }
 
     const record = payload.record || {};
-    const complaintTypes = ["مشكلة بالراوتر", "تغيير كلمة المرور", "طلب صيانة", "أخرى"];
+    const complaintTypes = ["طلب صيانة", "طلب تغيير كلمة السر", "طلب سبب ضعف النت", "طلب بعنوان آخر", "مشكلة بالراوتر", "تغيير كلمة المرور", "أخرى"];
     if (!complaintTypes.includes(record.request_type)) {
       return new Response(JSON.stringify({ ignored: true, reason: "not_a_complaint" }), {
         headers: { ...corsHeaders, "content-type": "application/json" },
