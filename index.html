@@ -280,7 +280,7 @@ style="display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight
  <div class="muted" style="margin-top:12px">الدولار على اليمين والليرة السورية على اليسار، وبينهما مسافة واضحة لتمييز المبلغين.</div>
 </section>
 <div class="grid"><div class="stat"><span>عدد المشتركين النشطين</span><strong id="count">0</strong></div><div class="stat"><span>المشتركون المنتهية اشتراكاتهم</span><strong id="endedCount">0</strong></div><div class="stat"><span>إجمالي المقبوض بالدولار</span><strong id="totalUsd">$0</strong><small id="receivedPeopleUsd" class="old-currency-small">من 0 مشترك</small></div><div class="stat"><span>إجمالي المقبوض بالليرة الجديدة</span><strong id="totalSyp">0</strong><small id="oldTotalSyp" class="old-currency-small">0 ليرة سورية قديمة</small><small id="receivedPeopleSyp" class="old-currency-small">من 0 مشترك</small></div></div>
-<div class="toolbar home-primary-actions"><button class="primary" onclick="openAdd()">＋ إضافة مشترك جديد</button><button onclick="toggleCurrency()" id="currencyBtn">عرض الأسعار بالليرة السورية</button><button type="button" onclick="openAppSettings()">⚙️ الإعدادات</button><button type="button" id="complaintsBell" class="complaints-bell" onclick="openComplaints()" aria-label="الشكاوى">🔔 الشكاوى <span id="complaintsBellCount" style="display:none">0</span></button><button type="button" id="conversationsBell" class="complaints-bell conversations-bell" onclick="openConversations()" aria-label="المحادثات"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;margin-inline-end:6px"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="m3 7 9 6 9-6"></path></svg>المحادثات <span id="conversationsUnreadCount" style="display:none">0</span></button></div>
+<div class="toolbar home-primary-actions"><button class="primary" onclick="openAdd()">＋ إضافة مشترك جديد</button><button onclick="toggleCurrency()" id="currencyBtn">عرض الأسعار بالليرة السورية</button><button type="button" onclick="openAppSettings()">⚙️ الإعدادات</button><div class="complaints-menu-stack"><button type="button" id="complaintsBell" class="complaints-bell" onclick="openComplaints()" aria-label="الشكاوى">🔔 الشكاوى <span id="complaintsBellCount" style="display:none">0</span></button><button type="button" id="conversationsBell" class="complaints-bell conversations-bell" onclick="openConversations()" aria-label="المحادثات"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;margin-inline-end:6px"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="m3 7 9 6 9-6"></path></svg>المحادثات <span id="conversationsUnreadCount" style="display:none">0</span></button></div></div>
 <div class="card"><div class="ratebar"><h2 style="font-size:17px;margin:0;color:var(--gold)">قائمة المشتركين</h2><input id="search" placeholder="ابحث بالاسم أو الهاتف أو حساب الراوتر…" oninput="render()" style="max-width:330px"></div><div class="toolbar subs-filter-toolbar" style="margin:10px 0 14px"><button type="button" id="showAllSubsBtn" class="primary" onclick="setSubscriberListFilter('all')">كل المشتركين</button><button type="button" id="showActiveSubsBtn" onclick="setSubscriberListFilter('active')">النشطون</button><button type="button" id="showEndedSubsBtn" onclick="setSubscriberListFilter('ended')">المشتركون المنتهون</button></div>
 <div class="tablewrap"><table><thead><tr><th>الاسم</th><th>رقم الهاتف</th><th>سرعة الإنترنت</th><th>حساب الراوتر</th><th>السعر</th><th>بداية الاشتراك</th><th>حالة الدفع</th><th>إجراءات</th></tr></thead><tbody id="rows"></tbody></table><div id="empty" class="empty">لا يوجد مشتركين مطابقين.</div></div></div>
 <div class="foot">BATTAL NET · خدمتكم مدار 7/24<br>الحفظ السحابي مفعّل · يتم حفظ المشتركين والدفعات والفواتير على حسابك تلقائياً عبر الإنترنت.</div>
@@ -1435,6 +1435,13 @@ async function loadConversations(){
  const {data,error}=await cloudClient.from('battal_conversations').select('id,subscriber_id,subscriber_name,last_message_at,created_at,unread_count').eq('owner_id',cloudUser.id).order('last_message_at',{ascending:false}).limit(300);
  if(error){document.getElementById('conversationsList').innerHTML='<p style="color:#ffaaaa">تعذّر تحميل المحادثات: '+esc(error.message)+'</p>';return}
  conversationsCache=data||[];
+ if(conversationsCache.length){
+  const ids=conversationsCache.map(c=>c.id);
+  const {data:latest}=await cloudClient.from('battal_messages').select('conversation_id,body,created_at').eq('owner_id',cloudUser.id).in('conversation_id',ids).order('created_at',{ascending:false}).limit(300);
+  const previews=new Map();
+  (latest||[]).forEach(m=>{if(!previews.has(String(m.conversation_id)))previews.set(String(m.conversation_id),m.body)});
+  conversationsCache=conversationsCache.map(c=>({...c,last_message_preview:previews.get(String(c.id))||''}));
+ }
  const total=conversationsCache.reduce((n,c)=>n+Number(c.unread_count||0),0);
  const badge=document.getElementById('conversationsUnreadCount');if(badge){badge.textContent=String(total);badge.style.display=total?'inline-flex':'none'}
  renderConversationsList();
@@ -1551,6 +1558,7 @@ document.addEventListener('submit',e=>{if(e.target?.id==='conversationSendForm')
  </div>
 </div>
 <style>
+.complaints-menu-stack{display:flex;flex-direction:column;gap:6px;min-width:132px}.complaints-menu-stack button{width:100%;justify-content:center}
 .conversation-modal-box{max-width:1000px!important}.conversation-layout{display:grid;grid-template-columns:minmax(230px,0.8fr) minmax(0,1.5fr);gap:14px;margin-top:16px}
 .conversation-list-panel,.conversation-detail-panel{min-width:0;border:1px solid #6f5b34;border-radius:13px;padding:12px;background:#111311}
 .conversation-list-panel h3,.conversation-detail-panel h3{margin:0 0 10px;color:#e5c77d;font-size:15px}
