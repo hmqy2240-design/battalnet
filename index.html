@@ -280,7 +280,7 @@ style="display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight
  <div class="muted" style="margin-top:12px">الدولار على اليمين والليرة السورية على اليسار، وبينهما مسافة واضحة لتمييز المبلغين.</div>
 </section>
 <div class="grid"><div class="stat"><span>عدد المشتركين النشطين</span><strong id="count">0</strong></div><div class="stat"><span>المشتركون المنتهية اشتراكاتهم</span><strong id="endedCount">0</strong></div><div class="stat"><span>إجمالي المقبوض بالدولار</span><strong id="totalUsd">$0</strong><small id="receivedPeopleUsd" class="old-currency-small">من 0 مشترك</small></div><div class="stat"><span>إجمالي المقبوض بالليرة الجديدة</span><strong id="totalSyp">0</strong><small id="oldTotalSyp" class="old-currency-small">0 ليرة سورية قديمة</small><small id="receivedPeopleSyp" class="old-currency-small">من 0 مشترك</small></div></div>
-<div class="toolbar home-primary-actions"><button class="primary" onclick="openAdd()">＋ إضافة مشترك جديد</button><button onclick="toggleCurrency()" id="currencyBtn">عرض الأسعار بالليرة السورية</button><button type="button" onclick="openAppSettings()">⚙️ الإعدادات</button><button type="button" id="complaintsBell" class="complaints-bell" onclick="openComplaints()" aria-label="الشكاوى">🔔 الشكاوى <span id="complaintsBellCount" style="display:none">0</span></button></div>
+<div class="toolbar home-primary-actions"><button class="primary" onclick="openAdd()">＋ إضافة مشترك جديد</button><button onclick="toggleCurrency()" id="currencyBtn">عرض الأسعار بالليرة السورية</button><button type="button" onclick="openAppSettings()">⚙️ الإعدادات</button><button type="button" id="complaintsBell" class="complaints-bell" onclick="openComplaints()" aria-label="الشكاوى">🔔 الشكاوى <span id="complaintsBellCount" style="display:none">0</span></button><button type="button" id="conversationsBell" class="complaints-bell conversations-bell" onclick="openConversations()" aria-label="المحادثات"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;margin-inline-end:6px"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="m3 7 9 6 9-6"></path></svg>المحادثات <span id="conversationsUnreadCount" style="display:none">0</span></button></div>
 <div class="card"><div class="ratebar"><h2 style="font-size:17px;margin:0;color:var(--gold)">قائمة المشتركين</h2><input id="search" placeholder="ابحث بالاسم أو الهاتف أو حساب الراوتر…" oninput="render()" style="max-width:330px"></div><div class="toolbar subs-filter-toolbar" style="margin:10px 0 14px"><button type="button" id="showAllSubsBtn" class="primary" onclick="setSubscriberListFilter('all')">كل المشتركين</button><button type="button" id="showActiveSubsBtn" onclick="setSubscriberListFilter('active')">النشطون</button><button type="button" id="showEndedSubsBtn" onclick="setSubscriberListFilter('ended')">المشتركون المنتهون</button></div>
 <div class="tablewrap"><table><thead><tr><th>الاسم</th><th>رقم الهاتف</th><th>سرعة الإنترنت</th><th>حساب الراوتر</th><th>السعر</th><th>بداية الاشتراك</th><th>حالة الدفع</th><th>إجراءات</th></tr></thead><tbody id="rows"></tbody></table><div id="empty" class="empty">لا يوجد مشتركين مطابقين.</div></div></div>
 <div class="foot">BATTAL NET · خدمتكم مدار 7/24<br>الحفظ السحابي مفعّل · يتم حفظ المشتركين والدفعات والفواتير على حسابك تلقائياً عبر الإنترنت.</div>
@@ -1419,6 +1419,69 @@ async function openComplaints(){
 }
 function closeComplaints(){const m=document.getElementById('complaintsModal');if(m)m.style.display='none'}
 
+let conversationsCache=[],selectedConversationId=null,conversationChannel=null;
+function closeConversations(){const m=document.getElementById('conversationsModal');if(m)m.style.display='none'}
+function renderConversationsList(){
+ const box=document.getElementById('conversationsList');if(!box)return;
+ if(!conversationsCache.length){box.innerHTML='<div class="complaint-empty">لا توجد محادثات حتى الآن.</div>';return}
+ box.innerHTML=conversationsCache.map(c=>{
+  const active=String(c.id)===String(selectedConversationId);
+  const unread=Number(c.unread_count||0);
+  return '<button type="button" class="conversation-list-item '+(active?'active':'')+'" data-conversation-id="'+esc(c.id)+'"><span class="conversation-list-main"><b>'+esc(c.subscriber_name||'مشترك')+'</b><small>'+esc(c.last_message_preview||'افتح المحادثة لعرض الرسائل')+'</small><time>'+esc(new Date(c.last_message_at||c.created_at).toLocaleString('en-GB'))+'</time></span>'+(unread?'<span class="conversation-unread">'+unread+'</span>':'')+'</button>';
+ }).join('');
+}
+async function loadConversations(){
+ if(!cloudUser||!cloudClient)return;
+ const {data,error}=await cloudClient.from('battal_conversations').select('id,subscriber_id,subscriber_name,last_message_at,created_at,unread_count').eq('owner_id',cloudUser.id).order('last_message_at',{ascending:false}).limit(300);
+ if(error){document.getElementById('conversationsList').innerHTML='<p style="color:#ffaaaa">تعذّر تحميل المحادثات: '+esc(error.message)+'</p>';return}
+ conversationsCache=data||[];
+ const total=conversationsCache.reduce((n,c)=>n+Number(c.unread_count||0),0);
+ const badge=document.getElementById('conversationsUnreadCount');if(badge){badge.textContent=String(total);badge.style.display=total?'inline-flex':'none'}
+ renderConversationsList();
+ if(selectedConversationId&&conversationsCache.some(c=>String(c.id)===String(selectedConversationId)))await openConversation(selectedConversationId,false);
+}
+async function openConversation(id,markRead=true){
+ selectedConversationId=id;renderConversationsList();
+ const box=document.getElementById('conversationMessages'),title=document.getElementById('conversationTitle'),send=document.getElementById('conversationSendForm');
+ const c=conversationsCache.find(x=>String(x.id)===String(id));
+ if(title)title.textContent=c?.subscriber_name||'محادثة المشترك';
+ if(box)box.innerHTML='<div class="complaint-empty">جارٍ تحميل الرسائل…</div>';
+ const {data,error}=await cloudClient.from('battal_messages').select('id,sender,body,created_at,read_at').eq('owner_id',cloudUser.id).eq('conversation_id',id).order('created_at',{ascending:true}).limit(300);
+ if(error){if(box)box.innerHTML='<p style="color:#ffaaaa">تعذّر تحميل الرسائل: '+esc(error.message)+'</p>';return}
+ if(box)box.innerHTML=(data||[]).map(m=>'<article class="conversation-message '+(m.sender==='admin'?'admin':'customer')+'"><div>'+esc(m.body)+'</div><time>'+esc(new Date(m.created_at).toLocaleString('en-GB'))+(m.sender==='customer'?' · المشترك':' · الإدارة')+'</time></article>').join('')||'<div class="complaint-empty">لا توجد رسائل بعد.</div>';
+ if(box)box.scrollTop=box.scrollHeight;
+ if(markRead&&c&&Number(c.unread_count||0)>0){
+  await cloudClient.from('battal_messages').update({read_at:new Date().toISOString()}).eq('owner_id',cloudUser.id).eq('conversation_id',id).eq('sender','customer').is('read_at',null);
+  await cloudClient.from('battal_conversations').update({unread_count:0}).eq('owner_id',cloudUser.id).eq('id',id);
+  await loadConversations();
+ }
+}
+async function sendAdminConversationMessage(event){
+ event.preventDefault();if(!selectedConversationId)return;
+ const input=document.getElementById('conversationReply'),message=input.value.trim();if(!message)return;
+ const c=conversationsCache.find(x=>String(x.id)===String(selectedConversationId));if(!c)return;
+ const button=document.getElementById('conversationSendButton');button.disabled=true;
+ try{
+  const {error}=await cloudClient.from('battal_messages').insert({conversation_id:c.id,owner_id:cloudUser.id,subscriber_id:c.subscriber_id,sender:'admin',body:message});
+  if(error)throw error;
+  input.value='';await loadConversations();
+ }catch(e){alert('تعذّر إرسال الرسالة: '+e.message)}
+ finally{button.disabled=false}
+}
+async function openConversations(){
+ const modal=document.getElementById('conversationsModal');if(!modal)return;
+ modal.style.display='block';await loadConversations();
+ if(!conversationChannel&&cloudClient&&cloudUser){
+  conversationChannel=cloudClient.channel('battal-messages-'+cloudUser.id)
+   .on('postgres_changes',{event:'*',schema:'public',table:'battal_conversations',filter:'owner_id=eq.'+cloudUser.id},()=>loadConversations())
+   .on('postgres_changes',{event:'*',schema:'public',table:'battal_messages',filter:'owner_id=eq.'+cloudUser.id},()=>loadConversations())
+   .subscribe();
+ }
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-conversation-id]');if(b)openConversation(b.dataset.conversationId)});
+document.addEventListener('submit',e=>{if(e.target?.id==='conversationSendForm')sendAdminConversationMessage(e)});
+
+
 
 </script>
 
@@ -1476,7 +1539,33 @@ function closeComplaints(){const m=document.getElementById('complaintsModal');if
   </div>
  </div>
 </div>
+<div id="conversationsModal" class="modal" style="display:none;position:fixed;inset:0;z-index:100006;background:#000d;overflow:auto;padding:16px" onclick="if(event.target===this)closeConversations()">
+ <div class="complaints-modal-box conversation-modal-box">
+  <div class="complaints-modal-head"><div><h2>محادثات المشتركين</h2><p>رسائل خاصة محفوظة سحابياً ومرتبة حسب أحدث نشاط.</p></div><button type="button" onclick="closeConversations()">إغلاق ✕</button></div>
+  <div class="conversation-layout">
+   <section class="conversation-list-panel"><h3>قائمة المحادثات</h3><div id="conversationsList"><div class="complaint-empty">جارٍ تحميل المحادثات…</div></div></section>
+   <section class="conversation-detail-panel"><h3 id="conversationTitle">اختر محادثة</h3><div id="conversationMessages" class="conversation-messages"><div class="complaint-empty">اختر محادثة من القائمة لعرض الرسائل.</div></div>
+    <form id="conversationSendForm" class="conversation-send-form"><textarea id="conversationReply" rows="2" maxlength="4000" required placeholder="اكتب ردك للمشترك…"></textarea><button type="submit" id="conversationSendButton" class="primary">إرسال الرد</button></form>
+   </section>
+  </div>
+ </div>
+</div>
 <style>
+.conversation-modal-box{max-width:1000px!important}.conversation-layout{display:grid;grid-template-columns:minmax(230px,0.8fr) minmax(0,1.5fr);gap:14px;margin-top:16px}
+.conversation-list-panel,.conversation-detail-panel{min-width:0;border:1px solid #6f5b34;border-radius:13px;padding:12px;background:#111311}
+.conversation-list-panel h3,.conversation-detail-panel h3{margin:0 0 10px;color:#e5c77d;font-size:15px}
+.conversation-list-item{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:right;padding:10px;margin:6px 0;border:1px solid #403a2d;border-radius:10px;background:#191a17;color:#f1ead9;cursor:pointer}
+.conversation-list-item.active{border-color:#c6a45b;background:#282216}
+.conversation-list-main{min-width:0;display:grid;gap:4px}.conversation-list-main small{color:#c4bca9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.conversation-list-main time{font-size:10px;color:#9d957f;direction:ltr;text-align:right}
+.conversation-unread{min-width:23px;height:23px;border-radius:50%;display:grid;place-items:center;background:#b98f42;color:#111;font-weight:800;font-size:12px}
+.conversation-messages{height:360px;max-height:48vh;overflow:auto;display:flex;flex-direction:column;gap:9px;padding:9px;background:#090a09;border-radius:10px}
+.conversation-message{max-width:88%;padding:10px 12px;border-radius:11px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65}
+.conversation-message.customer{align-self:flex-start;background:#202b23;border:1px solid #3e654a;color:#e6f4e8}
+.conversation-message.admin{align-self:flex-end;background:#40341e;color:#fff0c9}
+.conversation-message time{display:block;font-size:10px;opacity:.7;margin-top:4px;direction:ltr;text-align:left}
+.conversation-send-form{display:grid;gap:8px;margin-top:10px}.conversation-send-form textarea{width:100%;resize:vertical;min-height:54px;background:#090a09;color:#fff;border:1px solid #695735;border-radius:9px;padding:10px;font:inherit}
+@media(max-width:700px){.conversation-layout{grid-template-columns:1fr}.conversation-list-panel{max-height:230px;overflow:auto}.conversation-messages{height:300px}}
+</style>
 .complaint-groups{display:grid;grid-template-columns:1fr;gap:16px;margin-top:16px}
 .complaint-group{border:1px solid #8e7544;border-radius:16px;padding:12px;background:linear-gradient(145deg,#171610,#211d15);min-width:0}
 .complaint-group-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:0;padding:8px 10px;border-bottom:1px solid #776039;cursor:pointer;user-select:none}.complaint-group-list{display:none!important}.complaint-group.open .complaint-group-list{display:grid!important;margin-top:12px}.complaint-group-arrow{margin-right:auto;color:#e7cc8a;transition:transform .2s}.complaint-group.open .complaint-group-arrow{transform:rotate(180deg)}
