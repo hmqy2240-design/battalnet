@@ -139,7 +139,7 @@ async function loadTrackingStatus(){
    const {data,error}=await client.rpc('battal_get_complaint_status',{p_request_code:ticket,p_tracking_token:key});
    if(error)throw error;
    if(!data||!data.ok){status.textContent='تعذّر العثور على الطلب. تأكد من فتح رابط المتابعة الصحيح.';updated.textContent='';return}
-   const labels={new:'تم استلام الشكوى وهي بانتظار المراجعة',processing:'شكواك قيد المعالجة حالياً',resolved:'تم حل الشكوى وإغلاق الطلب'};
+   const labels={new:'تم استلام الشكوى وهي بانتظار المراجعة',processing:'شكواك قيد المعالجة حالياً',resolved:'تم حل الشكوى وإغلاق الطلب',rejected:'تم رفض الطلب. يمكنك التواصل مع المدير للاستفسار.'};
    status.textContent=labels[data.status]||'حالة الطلب: '+data.status;
    updated.textContent='آخر تحديث: '+new Date(data.updated_at||data.created_at).toLocaleString('en-GB',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:true});
   }catch(err){console.error(err);status.textContent='تعذّر جلب الحالة حالياً. حاول مرة أخرى.';updated.textContent=''}
