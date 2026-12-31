@@ -274,6 +274,8 @@ loadTrackingStatus();
   finally{button.disabled=false}
  }
  function logout(){
+  const previousToken=portalToken;
+  if(previousToken)callApi({action:'logout',token:previousToken}).catch(()=>{});
   portalToken='';portalSubscriber=null;portalConversationId='';portalMessages=[];
   sessionStorage.removeItem(storageKey);if(refreshTimer)clearInterval(refreshTimer);
   document.querySelectorAll('.portal-login-panel').forEach(el=>el.classList.remove('hidden'));
