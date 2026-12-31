@@ -69,7 +69,8 @@ async function portalChatRequest(payload){
  if(!response.ok||!data.ok)throw new Error(data.error||'تعذّر الاتصال بخدمة المحادثات');
  return data;
 }
-function portalChatOpen(){portalChatPanel?.classList.remove('hidden');document.getElementById('complaintForm')?.classList.add('hidden');if(!ownerIsValid){portalChatSetStatus('رابط BATTAL HELP غير مكتمل. افتح الرابط الذي أرسله لك المدير.',true);return}const saved=localStorage.getItem(portalChatStorageKey());if(saved){portalChatToken=saved;portalChatLoginForm?.classList.add('hidden');portalChatThread?.classList.remove('hidden');portalChatLoad().catch(e=>{portalChatToken='';localStorage.removeItem(portalChatStorageKey());portalChatThread?.classList.add('hidden');portalChatLoginForm?.classList.remove('hidden');portalChatSetStatus(e.message,true)})}}
+function portalChatStartPolling(){if(!portalChatTimer)portalChatTimer=setInterval(()=>{if(portalChatToken&&!portalChatPanel.classList.contains('hidden'))portalChatLoad().catch(()=>{})},12000)}
+function portalChatOpen(){portalChatPanel?.classList.remove('hidden');document.getElementById('complaintForm')?.classList.add('hidden');if(!ownerIsValid){portalChatSetStatus('رابط BATTAL HELP غير مكتمل. افتح الرابط الذي أرسله لك المدير.',true);return}const saved=localStorage.getItem(portalChatStorageKey());if(saved){portalChatToken=saved;portalChatLoginForm?.classList.add('hidden');portalChatThread?.classList.remove('hidden');portalChatStartPolling();portalChatLoad().catch(e=>{portalChatToken='';localStorage.removeItem(portalChatStorageKey());portalChatThread?.classList.add('hidden');portalChatLoginForm?.classList.remove('hidden');portalChatSetStatus(e.message,true)})}}
 function portalChatClose(){portalChatPanel?.classList.add('hidden');document.getElementById('complaintForm')?.classList.remove('hidden')}
 function portalChatRender(messages){
  const box=document.getElementById('portalChatMessages');if(!box)return;box.replaceChildren();
@@ -84,7 +85,7 @@ async function portalChatLogin(event){
  try{
   const data=await portalChatRequest({op:'login',subscriber_number:document.getElementById('portalSubscriberNumber').value.trim(),phone:document.getElementById('portalSubscriberPhone').value.trim()});
   portalChatToken=data.token;localStorage.setItem(portalChatStorageKey(),portalChatToken);portalChatLoginForm.classList.add('hidden');portalChatThread.classList.remove('hidden');document.getElementById('portalChatSubscriberName').textContent='مرحباً '+(data.subscriber?.name||'بك')+' · محادثتك مع المدير';portalChatSetStatus('تم التحقق من حسابك. يمكنك مراسلة المدير الآن.');await portalChatLoad();
-  if(!portalChatTimer)portalChatTimer=setInterval(()=>{if(portalChatToken&&!portalChatPanel.classList.contains('hidden'))portalChatLoad().catch(()=>{})},12000);
+  portalChatStartPolling();
  }catch(e){portalChatSetStatus(e.message==='credentials_not_matched'?'رقم المشترك أو الهاتف غير مطابق للبيانات المسجلة.':e.message==='too_many_attempts'?'محاولات كثيرة. انتظر 15 دقيقة ثم حاول مجدداً.':'تعذّر الدخول: '+e.message,true)}
  finally{portalChatBusy=false;button.disabled=false;button.textContent='دخول إلى المحادثات'}
 }
@@ -134,7 +135,7 @@ form.addEventListener('submit',async e=>{
  const name=document.getElementById('fullName').value.trim(),phone=document.getElementById('phone').value.trim(),speed=document.getElementById('speed').value.trim(),note=details.value.trim();
  if(!ownerIsValid){msg.textContent='رابط الشكاوى غير مكتمل أو غير صالح. يرجى طلب رابط جديد من بطال نت.';return}
  if(!name||!phone||!speed||!kind){msg.textContent='يرجى تعبئة جميع الحقول واختيار نوع الشكوى.';return}
- if(kind==='أخرى'&&!note){msg.textContent='يرجى كتابة تفاصيل الشكوى.';details.focus();return}
+ if(kind==='طلب بعنوان آخر'&&!note){msg.textContent='يرجى كتابة تفاصيل الشكوى.';details.focus();return}
  btn.disabled=true;btn.textContent='جارٍ إرسال الشكوى…';
  try{
   const {data,error}=await client.rpc('battal_submit_complaint',{p_owner_id:owner,p_subscriber_name:name,p_phone:phone,p_speed:speed,p_request_type:kind,p_details:note});
