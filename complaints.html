@@ -35,17 +35,38 @@
 </section>
 <section id="reviewView" class="service-view hidden">
  <button type="button" class="back-home">← رجوع</button><h2>مراجعة الدفع</h2>
- <p class="view-note">أدخل بيانات حسابك لبدء التحقق من سجل الدفعات.</p>
- <label class="field-label" for="reviewIdentity">الاسم أو رقم الهاتف أو رقم حساب الراوتر</label>
- <input id="reviewIdentity" autocomplete="off" maxlength="120" placeholder="أدخل بيانات حسابك">
- <button type="button" class="send" id="reviewStart">متابعة التحقق</button>
- <div class="msg" id="reviewMsg" role="status" aria-live="polite"></div>
- <p class="hint">لن تظهر تفاصيل الفواتير أو الدفعات قبل التحقق من ملكية الحساب.</p>
+ <p class="view-note">سجّل الدخول برقم هاتفك ورقم حساب الراوتر المسجّلين لدى بطّال نت.</p>
+ <div class="portal-login-panel" id="reviewLoginPanel">
+  <label class="field-label" for="reviewPhone">رقم الهاتف</label>
+  <input id="reviewPhone" class="portal-phone" inputmode="tel" autocomplete="tel" maxlength="30" placeholder="أدخل رقم هاتفك">
+  <label class="field-label" for="reviewRouterAccount">رقم حساب الراوتر</label>
+  <input id="reviewRouterAccount" inputmode="text" autocomplete="off" maxlength="100" placeholder="أدخل رقم حساب الراوتر">
+  <button type="button" class="send portal-login-button">تحقق ودخول</button>
+  <div class="msg portal-login-message" role="status" aria-live="polite"></div>
+  <p class="hint">لن تظهر بياناتك أو سجل دفعاتك قبل تطابق الرقمين.</p>
+ </div>
+ <div id="portalPaymentContent" class="hidden"></div>
 </section>
 <section id="chatView" class="service-view hidden">
  <button type="button" class="back-home">← رجوع</button><h2>مراسلة خدمة العملاء</h2>
- <p class="view-note">للحفاظ على خصوصية حسابك، ستتوفر المحادثة بعد تفعيل التحقق الآمن من رقم المشترك.</p>
- <p class="hint">لن نعرض رقم هاتفك الشخصي للآخرين.</p>
+ <p class="view-note">محادثة خاصة وآمنة مع إدارة BATTAL NET.</p>
+ <div class="portal-login-panel" id="chatLoginPanel">
+  <label class="field-label" for="chatPhone">رقم الهاتف</label>
+  <input id="chatPhone" class="portal-phone" inputmode="tel" autocomplete="tel" maxlength="30" placeholder="أدخل رقم هاتفك">
+  <label class="field-label" for="chatRouterAccount">رقم حساب الراوتر</label>
+  <input id="chatRouterAccount" inputmode="text" autocomplete="off" maxlength="100" placeholder="أدخل رقم حساب الراوتر">
+  <button type="button" class="send portal-login-button">تحقق ودخول</button>
+  <div class="msg portal-login-message" role="status" aria-live="polite"></div>
+  <p class="hint">لن تظهر المحادثة أو بيانات المشترك قبل تطابق الرقمين.</p>
+ </div>
+ <div id="portalChatContent" class="hidden">
+  <div id="portalChatProfile" class="portal-profile"></div>
+  <div id="portalChatMessages" class="portal-chat-messages" aria-live="polite"></div>
+  <form id="portalChatForm" class="portal-chat-form">
+   <textarea id="portalChatInput" rows="2" maxlength="4000" required placeholder="اكتب رسالتك لإدارة بطّال نت"></textarea>
+   <button type="submit" class="send">إرسال الرسالة</button>
+  </form>
+ </div>
 </section>
 \n<div class="sub">نموذج تقديم الشكاوى<br>يرجى إدخال بيانات التواصل وسرعة الاشتراك.</div>
 <section id="trackingPanel" class="hidden" style="margin:14px 0 18px;padding:18px;border:1px solid #b8954d;border-radius:14px;background:#211d15;text-align:center">
@@ -146,10 +167,7 @@ document.getElementById('copyCashId').addEventListener('click',async()=>{
  try{await navigator.clipboard.writeText('2d1c42e34138f3796731ab8a0196ade6');document.getElementById('copyCashId').textContent='تم النسخ ✓'}
  catch(e){document.getElementById('copyCashId').textContent='تعذّر النسخ'}
 });
-document.getElementById('reviewStart').addEventListener('click',()=>{
- const v=document.getElementById('reviewIdentity').value.trim();
- document.getElementById('reviewMsg').textContent=v?'سيتم تفعيل التحقق الآمن قبل عرض أي معلومات دفع.':'يرجى إدخال بيانات حسابك أولاً.';
-});
+
 
 async function recordPortalVisit(){
  if(!client||!ownerIsValid)return;
@@ -165,6 +183,114 @@ async function recordPortalVisit(){
 recordPortalVisit();
 
 loadTrackingStatus();
+</script>
+<style>
+.portal-login-panel,.portal-profile{margin:14px 0;padding:16px;border:1px solid #8e7544;border-radius:14px;background:linear-gradient(145deg,#171610,#211d15)}
+.portal-login-panel input,.portal-chat-form textarea{width:100%;margin:7px 0 12px;padding:13px;border:1px solid #79643a;border-radius:10px;background:#0d0e0e;color:#f5efdf;font:inherit;direction:ltr;text-align:left}
+.portal-login-panel .send{width:100%}.portal-login-panel .hint{margin-bottom:0}
+.portal-profile{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;color:#f0d58f}
+.portal-chat-messages{display:flex;flex-direction:column;gap:9px;max-height:52vh;overflow:auto;padding:12px;border:1px solid #5b4b2d;border-radius:13px;background:#0b0c0c}
+.portal-message{max-width:88%;padding:10px 12px;border-radius:12px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7}
+.portal-message.customer{align-self:flex-end;background:#4b3b20;color:#fff4d8}
+.portal-message.admin{align-self:flex-start;background:#1d2921;color:#e3f3e5;border:1px solid #3c6348}
+.portal-message time{display:block;margin-top:5px;font-size:11px;opacity:.72;direction:ltr;text-align:left}
+.portal-chat-form{display:grid;gap:8px;margin-top:12px}.portal-chat-form textarea{direction:rtl;text-align:right}
+.portal-payment-item{padding:12px;margin:9px 0;border:1px solid #5b4b2d;border-radius:11px;background:#141513}
+.portal-payment-item b{color:#f0d58f}
+</style>
+<script id="battal-portal-client-v1">
+(function(){
+ const endpoint=SUPABASE_URL+'/functions/v1/battal-portal';
+ const storageKey='battal_portal_session_v1';
+ let portalToken='',portalSubscriber=null,portalConversationId='',portalMessages=[];
+ let refreshTimer=null;
+ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const western=s=>String(s??'').replace(/[٠-٩۰-۹]/g,ch=>String(ch.charCodeAt(0)>=0x06f0?ch.charCodeAt(0)-0x06f0:ch.charCodeAt(0)-0x0660));
+ function showLoginMessage(panel,message,isError=true){const el=panel?.querySelector('.portal-login-message');if(el){el.textContent=western(message);el.style.color=isError?'#ffb3a9':'#c8f2d2'}}
+ async function callApi(payload){
+  const response=await fetch(endpoint,{method:'POST',headers:{'content-type':'application/json','apikey':SUPABASE_KEY},body:JSON.stringify({...payload,owner_id:owner})});
+  let result={};try{result=await response.json()}catch{}
+  if(!response.ok||!result.ok)throw new Error(result.error||'service_unavailable');
+  return result;
+ }
+ function loginError(error){
+  if(error.message==='invalid_credentials')return 'البيانات غير متطابقة، تأكد من رقم الهاتف ورقم حساب الراوتر.';
+  if(error.message==='session_expired')return 'انتهت جلسة الدخول. يرجى تسجيل الدخول من جديد.';
+  if(error.message==='service_unavailable')return 'تعذّر الاتصال بالخدمة حالياً. تحقق من الإنترنت وحاول مجدداً.';
+  if(error.message==='invalid_message')return 'اكتب رسالة لا تتجاوز 4000 حرف.';
+  if(error.message==='conversation_unavailable')return 'تعذّر فتح المحادثة حالياً. حاول مرة أخرى.';
+  return 'حدث خطأ مؤقت. حاول مرة أخرى بعد قليل.';
+ }
+ async function loginFromPanel(panel){
+  const phone=panel.querySelector('.portal-phone')?.value.trim()||'';
+  const account=panel.querySelector('input:not(.portal-phone)')?.value.trim()||'';
+  if(!phone||!account){showLoginMessage(panel,'أدخل رقم الهاتف ورقم حساب الراوتر أولاً.');return}
+  const button=panel.querySelector('.portal-login-button');button.disabled=true;button.textContent='جارٍ التحقق…';
+  try{
+   const result=await callApi({action:'login',phone,router_account:account});
+   portalToken=result.token;portalSubscriber=result.subscriber;portalConversationId=result.conversation_id;portalMessages=result.messages||[];
+   sessionStorage.setItem(storageKey,portalToken);
+   showAuthenticatedViews();
+  }catch(error){showLoginMessage(panel,loginError(error))}
+  finally{button.disabled=false;button.textContent='تحقق ودخول'}
+ }
+ function showAuthenticatedViews(){
+  document.querySelectorAll('.portal-login-panel').forEach(el=>el.classList.add('hidden'));
+  const payment=document.getElementById('portalPaymentContent');payment.classList.remove('hidden');
+  payment.innerHTML='<div class="portal-profile"><div><b>'+esc(portalSubscriber.name)+'</b><br><small>سجل دفعاتك الخاص</small></div><button type="button" class="portal-logout">تسجيل الخروج</button></div>'+renderPayments(portalSubscriber.invoices);
+  const chat=document.getElementById('portalChatContent');chat.classList.remove('hidden');
+  document.getElementById('portalChatProfile').innerHTML='<div><b>'+esc(portalSubscriber.name)+'</b><br><small>محادثة خاصة مع إدارة بطّال نت</small></div><button type="button" class="portal-logout">تسجيل الخروج</button>';
+  document.querySelectorAll('.portal-logout').forEach(b=>b.addEventListener('click',logout));
+  renderMessages();
+  if(refreshTimer)clearInterval(refreshTimer);
+  refreshTimer=setInterval(()=>{if(portalToken&&document.visibilityState==='visible')refreshMessages()},12000);
+ }
+ function renderPayments(invoices){
+  if(!Array.isArray(invoices)||!invoices.length)return '<p class="hint">لا توجد دفعات مسجلة لهذا الحساب حتى الآن.</p>';
+  const rows=[...invoices].sort((a,b)=>new Date(b.date||b.created_at||0)-new Date(a.date||a.created_at||0));
+  return '<h3 style="color:#e5c77d">سجل الدفعات</h3>'+rows.map(inv=>{
+   const date=inv.date||inv.created_at||inv.paidAt||'';
+   const amount=inv.receivedAmount??inv.amount??inv.receivedAmountUsd??'—';
+   const currency=inv.currency||'USD';
+   const method=inv.method||inv.paymentMethod||'';
+   const number=inv.id||inv.invoiceNumber||'';
+   return '<article class="portal-payment-item"><div><b>المبلغ المقبوض:</b> '+esc(western(amount))+' '+esc(currency)+'</div><div><b>طريقة الدفع:</b> '+esc(method||'—')+'</div><div><b>التاريخ:</b> <span dir="ltr">'+esc(western(date?new Date(date).toLocaleString('en-GB'):'—'))+'</span></div>'+(number?'<div><b>رقم الفاتورة:</b> <span dir="ltr">'+esc(western(number))+'</span></div>':'')+'</article>';
+  }).join('');
+ }
+ function renderMessages(){
+  const box=document.getElementById('portalChatMessages');if(!box)return;
+  box.innerHTML=portalMessages.map(m=>'<div class="portal-message '+(m.sender==='customer'?'customer':'admin')+'">'+esc(western(m.body))+'<time>'+esc(western(new Date(m.created_at).toLocaleString('en-GB')))+(m.sender==='customer'?' · أنت':' · إدارة BATTAL NET')+'</time></div>').join('');
+  box.scrollTop=box.scrollHeight;
+ }
+ async function refreshMessages(){
+  try{const result=await callApi({action:'session',token:portalToken});portalSubscriber=result.subscriber;portalMessages=result.messages||[];renderMessages()}
+  catch(error){if(error.message==='session_expired')logout()}
+ }
+ async function sendMessage(event){
+  event.preventDefault();const input=document.getElementById('portalChatInput'),message=input.value.trim();if(!message)return;
+  const button=event.submitter||document.querySelector('#portalChatForm button');button.disabled=true;
+  try{const result=await callApi({action:'send_message',token:portalToken,message});portalMessages.push(result.message);input.value='';renderMessages()}
+  catch(error){alert(loginError(error))}
+  finally{button.disabled=false}
+ }
+ function logout(){
+  portalToken='';portalSubscriber=null;portalConversationId='';portalMessages=[];
+  sessionStorage.removeItem(storageKey);if(refreshTimer)clearInterval(refreshTimer);
+  document.querySelectorAll('.portal-login-panel').forEach(el=>el.classList.remove('hidden'));
+  document.getElementById('portalPaymentContent').classList.add('hidden');
+  document.getElementById('portalChatContent').classList.add('hidden');
+  document.querySelectorAll('.portal-login-message').forEach(el=>el.textContent='');
+ }
+ document.querySelectorAll('.portal-login-panel').forEach(panel=>panel.querySelector('.portal-login-button').addEventListener('click',()=>loginFromPanel(panel)));
+ document.getElementById('portalChatForm').addEventListener('submit',sendMessage);
+ async function restore(){
+  const token=sessionStorage.getItem(storageKey);if(!token)return;
+  portalToken=token;
+  try{const result=await callApi({action:'session',token});portalSubscriber=result.subscriber;portalConversationId=result.conversation_id;portalMessages=result.messages||[];showAuthenticatedViews()}
+  catch{logout()}
+ }
+ restore();
+})();
 </script>
 <script id="battal-help-western-digits-v1">
 /* Keep all visible and entered digits Western, including dynamically added status text. */
