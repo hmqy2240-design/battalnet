@@ -1612,6 +1612,37 @@ document.addEventListener('submit',e=>{if(e.target?.id==='conversationSendForm')
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();
 </script>
+
+<style id="battalnet-text-selection">
+body,body *{-webkit-user-select:text;user-select:text}
+#battalSelectionCopy{position:fixed;z-index:100200;left:50%;bottom:22px;transform:translateX(-50%);display:none;border:1px solid #d5b66f;border-radius:22px;padding:10px 18px;background:#17140d;color:#f4d990;font:700 14px Tahoma,Arial,sans-serif;box-shadow:0 6px 24px #000b}
+#battalSelectionCopy.visible{display:block}
+</style>
+<button type="button" id="battalSelectionCopy" aria-label="نسخ النص المحدد">نسخ النص المحدد</button>
+<script id="battalnet-copy-any-selected-text">
+(function(){
+ const button=document.getElementById('battalSelectionCopy');
+ if(!button)return;
+ function selectedText(){return String(window.getSelection?.().toString()||'').trim()}
+ document.addEventListener('selectionchange',()=>{
+  const text=selectedText();
+  button.classList.toggle('visible',text.length>0);
+  if(text)button.textContent='نسخ النص المحدد';
+ });
+ button.addEventListener('click',async()=>{
+  const text=selectedText();if(!text)return;
+  try{
+   if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(text);
+   else{
+    const area=document.createElement('textarea');area.value=text;area.style.position='fixed';area.style.opacity='0';
+    document.body.appendChild(area);area.select();const ok=document.execCommand('copy');area.remove();if(!ok)throw new Error('copy_failed');
+   }
+   button.textContent='تم النسخ ✓';
+   setTimeout(()=>{if(button.isConnected)button.textContent='نسخ النص المحدد'},1300);
+  }catch(error){button.textContent='تعذّر النسخ'}
+ });
+})();
+</script>
 </body></html>
 
 <style id="battal-v103-logo-responsive">
