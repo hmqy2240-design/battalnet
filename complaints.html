@@ -130,7 +130,7 @@ form.addEventListener('submit',async e=>{
  const name=document.getElementById('fullName').value.trim(),phone=document.getElementById('phone').value.trim(),speed=document.getElementById('speed').value.trim(),note=details.value.trim();
  if(!ownerIsValid){msg.textContent='رابط الشكاوى غير مكتمل أو غير صالح. يرجى طلب رابط جديد من بطال نت.';return}
  if(!name||!phone||!speed||!kind){msg.textContent='يرجى تعبئة جميع الحقول واختيار نوع الشكوى.';return}
- if(kind==='أخرى'&&!note){msg.textContent='يرجى كتابة تفاصيل الشكوى.';details.focus();return}
+ if(kind==='طلب بعنوان آخر'&&!note){msg.textContent='يرجى كتابة تفاصيل الشكوى.';details.focus();return}
  btn.disabled=true;btn.textContent='جارٍ إرسال الشكوى…';
  try{
   const {data,error}=await client.rpc('battal_submit_complaint',{p_owner_id:owner,p_subscriber_name:name,p_phone:phone,p_speed:speed,p_request_type:kind,p_details:note});
@@ -237,9 +237,9 @@ loadTrackingStatus();
  function showAuthenticatedViews(){
   document.querySelectorAll('.portal-login-panel').forEach(el=>el.classList.add('hidden'));
   const payment=document.getElementById('portalPaymentContent');payment.classList.remove('hidden');
-  payment.innerHTML='<div class="portal-profile"><div><b>'+esc(portalSubscriber.name)+'</b><br><small>سجل دفعاتك الخاص</small></div><button type="button" class="portal-logout">تسجيل الخروج</button></div>'+renderPayments(portalSubscriber.invoices);
+  payment.innerHTML='<div class="portal-profile"><div><b>'+esc(portalSubscriber.name)+'</b><br><small>رقم الهاتف: <span dir="ltr">'+esc(western(portalSubscriber.phone))+'</span></small><br><small>سجل دفعاتك الخاص</small></div><button type="button" class="portal-logout">تسجيل الخروج</button></div>'+renderPayments(portalSubscriber.invoices);
   const chat=document.getElementById('portalChatContent');chat.classList.remove('hidden');
-  document.getElementById('portalChatProfile').innerHTML='<div><b>'+esc(portalSubscriber.name)+'</b><br><small>محادثة خاصة مع إدارة بطّال نت</small></div><button type="button" class="portal-logout">تسجيل الخروج</button>';
+  document.getElementById('portalChatProfile').innerHTML='<div><b>'+esc(portalSubscriber.name)+'</b><br><small>رقم الهاتف: <span dir="ltr">'+esc(western(portalSubscriber.phone))+'</span></small><br><small>محادثة خاصة مع إدارة بطّال نت</small></div><button type="button" class="portal-logout">تسجيل الخروج</button>';
   document.querySelectorAll('.portal-logout').forEach(b=>b.addEventListener('click',logout));
   renderMessages();
   if(refreshTimer)clearInterval(refreshTimer);
