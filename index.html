@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<!-- BATTAL NET V138 -->
+<!-- BATTAL NET V139 -->
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#090909">
-<title>BATTAL NET V138 | بطال نت</title>
+<title>BATTAL NET V139 | بطال نت</title>
 <style>
 :root{--bg:#080909;--panel:#121313;--gold:#c6a45b;--gold2:#9e8248;--text:#f3f0e8;--muted:#aaa596;--line:#393326;--green:#82bd91;--red:#d47d72}
 .offer-countdown{display:inline-block;margin-top:5px;padding:3px 8px;border-radius:8px;background:rgba(198,164,91,.14);color:var(--gold);font-size:12px;font-weight:700}
@@ -811,7 +811,7 @@ function loadInvoiceSignature(e){const f=e.target.files&&e.target.files[0];if(!f
 const RATE_META_KEY='battal_net_rate_meta_v1';
 function rateLabel(){const el=document.getElementById('rateText');el.style.direction='ltr';el.style.unicodeBidi='isolate';el.style.textAlign='right';el.textContent=rate?('1 USD = '+fmt(rate)+' ل.س جديدة · '+fmt(rate*100)+' قديمة'):'لم يتم جلب سعر الصرف بعد'}
 function manualRate(){const v=prompt('سعر 1 دولار بالليرة السورية الجديدة:',rate||'');if(v===null)return;const n=Number(v);if(n>0){rate=n;localStorage.setItem(RATEKEY,String(rate));localStorage.setItem(RATE_META_KEY,JSON.stringify({mode:'manual',time:new Date().toISOString()}));queueCloudSave();rateLabel();document.getElementById('rateTime').textContent='آخر تعديل يدوي · '+new Date().toLocaleString('en-GB');render()}else alert('أدخل رقماً صحيحاً')}
-/* V138: use Liraty's documented free, no-key CORS API for Aleppo market sell rate.
+/* V139: use Liraty's documented free, no-key CORS API for Aleppo market sell rate.
    LiraScope's latest API now requires a key, so it is intentionally not used. */
 let rateRefreshBusy=false,lastRateRefreshAt=0;
 async function refreshMarketRate(){
