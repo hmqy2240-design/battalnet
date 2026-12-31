@@ -115,7 +115,7 @@ Deno.serve(async (req: Request) => {
       if (workspaceError) throw workspaceError;
       const subscribers = Array.isArray(workspace?.subscribers) ? workspace.subscribers : [];
       const subscriber = subscribers.find((item: any) =>
-        String(item?.subscriberNumber ?? "").trim() === subscriberNumber &&
+        [item?.subscriberNumber, item?.routerAccount].some((value) => String(value ?? "").trim() === subscriberNumber) &&
         digits(item?.phone) === phone
       );
       if (!subscriber) return reply(401, { ok: false, error: "credentials_not_matched" });
