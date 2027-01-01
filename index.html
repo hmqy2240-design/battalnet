@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<!-- BATTAL NET V138 -->
+<!-- BATTAL NET V140 -->
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#090909">
-<title>BATTAL NET V138 | بطال نت</title>
+<title>BATTAL NET V140 | بطال نت</title>
 <style>
 :root{--bg:#080909;--panel:#121313;--gold:#c6a45b;--gold2:#9e8248;--text:#f3f0e8;--muted:#aaa596;--line:#393326;--green:#82bd91;--red:#d47d72}
 .offer-countdown{display:inline-block;margin-top:5px;padding:3px 8px;border-radius:8px;background:rgba(198,164,91,.14);color:var(--gold);font-size:12px;font-weight:700}
@@ -280,7 +280,7 @@ style="display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight
  <div class="muted" style="margin-top:12px">الدولار على اليمين والليرة السورية على اليسار، وبينهما مسافة واضحة لتمييز المبلغين.</div>
 </section>
 <div class="grid"><div class="stat"><span>عدد المشتركين النشطين</span><strong id="count">0</strong></div><div class="stat"><span>المشتركون المنتهية اشتراكاتهم</span><strong id="endedCount">0</strong></div><div class="stat"><span>إجمالي المقبوض بالدولار</span><strong id="totalUsd">$0</strong><small id="receivedPeopleUsd" class="old-currency-small">من 0 مشترك</small></div><div class="stat"><span>إجمالي المقبوض بالليرة الجديدة</span><strong id="totalSyp">0</strong><small id="oldTotalSyp" class="old-currency-small">0 ليرة سورية قديمة</small><small id="receivedPeopleSyp" class="old-currency-small">من 0 مشترك</small></div></div>
-<div class="toolbar home-primary-actions"><button class="primary" onclick="openAdd()">＋ إضافة مشترك جديد</button><button onclick="toggleCurrency()" id="currencyBtn">عرض الأسعار بالليرة السورية</button><button type="button" onclick="openAppSettings()">⚙️ الإعدادات</button><button type="button" id="complaintsBell" class="complaints-bell" onclick="openComplaints()" aria-label="الشكاوى">🔔 الشكاوى <span id="complaintsBellCount" style="display:none">0</span></button></div>
+<div class="toolbar home-primary-actions"><button class="primary" onclick="openAdd()">＋ إضافة مشترك جديد</button><button onclick="toggleCurrency()" id="currencyBtn">عرض الأسعار بالليرة السورية</button><button type="button" onclick="openAppSettings()">⚙️ الإعدادات</button><button type="button" id="complaintsBell" class="complaints-bell" onclick="openComplaints()" aria-label="الشكاوى">🔔 الشكاوى <span id="complaintsBellCount" style="display:none">0</span></button><button type="button" id="adminConversationsBtn" class="complaints-bell" onclick="openAdminConversations()" aria-label="المحادثات">📧 المحادثات <span id="adminConversationsCount" style="display:none">0</span></button></div>
 <div class="card"><div class="ratebar"><h2 style="font-size:17px;margin:0;color:var(--gold)">قائمة المشتركين</h2><input id="search" placeholder="ابحث بالاسم أو الهاتف أو حساب الراوتر…" oninput="render()" style="max-width:330px"></div><div class="toolbar subs-filter-toolbar" style="margin:10px 0 14px"><button type="button" id="showAllSubsBtn" class="primary" onclick="setSubscriberListFilter('all')">كل المشتركين</button><button type="button" id="showActiveSubsBtn" onclick="setSubscriberListFilter('active')">النشطون</button><button type="button" id="showEndedSubsBtn" onclick="setSubscriberListFilter('ended')">المشتركون المنتهون</button></div>
 <div class="tablewrap"><table><thead><tr><th>الاسم</th><th>رقم الهاتف</th><th>سرعة الإنترنت</th><th>حساب الراوتر</th><th>السعر</th><th>بداية الاشتراك</th><th>حالة الدفع</th><th>إجراءات</th></tr></thead><tbody id="rows"></tbody></table><div id="empty" class="empty">لا يوجد مشتركين مطابقين.</div></div></div>
 <div class="foot">BATTAL NET · خدمتكم مدار 7/24<br>الحفظ السحابي مفعّل · يتم حفظ المشتركين والدفعات والفواتير على حسابك تلقائياً عبر الإنترنت.</div>
@@ -540,7 +540,7 @@ function monthKey(date=new Date()){const d=date instanceof Date?date:new Date(da
 function localDateTimeInput(d=new Date()){const z=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())+'T'+z(d.getHours())+':'+z(d.getMinutes())}
 function addMonthsClamped(date,months){const d=new Date(date),day=d.getDate(),target=new Date(d.getFullYear(),d.getMonth()+Number(months),1);target.setDate(Math.min(day,new Date(target.getFullYear(),target.getMonth()+1,0).getDate()));return target}
 function paymentCoverageBase(subscriber,paymentDate){const invoices=Array.isArray(subscriber?.invoices)?subscriber.invoices:[],latest=invoices.filter(x=>x&&x.date).sort((a,b)=>new Date(b.date)-new Date(a.date))[0],legacy=latest?(latest.paidThroughDate?new Date(latest.paidThroughDate):addMonthsClamped(new Date(latest.date),Math.max(1,Number(latest.paidMonths)||1))):null,stored=subscriber?.nextDueDate?new Date(subscriber.nextDueDate):legacy;return stored&&!isNaN(stored)&&stored>paymentDate?stored:paymentDate}
-function paymentDueDateFor(subscriber,paymentDate,months){return addMonthsClamped(paymentCoverageBase(subscriber,paymentDate),months)}
+function paymentDueDateFor(subscriber,paymentDate,months){const base=paymentCoverageBase(subscriber,paymentDate),target=new Date(base.getFullYear(),base.getMonth()+Number(months),1),lastDay=new Date(target.getFullYear(),target.getMonth()+1,0).getDate();return new Date(target.getFullYear(),target.getMonth(),Math.min(30,lastDay),base.getHours(),base.getMinutes(),base.getSeconds(),base.getMilliseconds())}
 function formatPaymentDueDate(date){return new Date(date).toLocaleDateString('en-GB',{day:'2-digit',month:'2-digit',year:'numeric'})}
 function updatePaymentDuePreview(){const payMode=document.getElementById('payModal')?.classList.contains('open'),reviewMode=document.getElementById('reviewPayModal')?.classList.contains('open'),id=document.getElementById('paySubId')?.value,subscriber=subs.find(x=>String(x.id)===String(id));if(!subscriber)return;const type=reviewMode?document.getElementById('reviewPayType')?.value:document.getElementById('payModalPaymentType')?.value,months=type==='prepaid'?Number(reviewMode?document.getElementById('reviewPrepaidMonths')?.value:document.getElementById('payModalPrepaidMonths')?.value):1,dateValue=reviewMode?document.getElementById('reviewPayDateTime')?.value:document.getElementById('payDateTime')?.value,el=document.getElementById(reviewMode?'reviewPayDueDatePreview':'payDueDatePreview');if(!el)return;const d=dateValue?new Date(dateValue):new Date();if(!Number.isInteger(months)||months<1||months>120||isNaN(d)){el.textContent='موعد الاستحقاق القادم: —';return}const due=paymentDueDateFor(subscriber,d,months);el.textContent='موعد الاستحقاق القادم: '+formatPaymentDueDate(due);el.style.display=(type==='prepaid'||reviewMode)?'block':'none'}
 function setPayModalPaymentType(type){const value=type==='prepaid'?'prepaid':'monthly',field=document.getElementById('payModalPaymentType'),monthly=document.getElementById('payModalMonthlyBtn'),prepaid=document.getElementById('payModalPrepaidBtn'),wrap=document.getElementById('payModalPrepaidMonthsWrap');if(field)field.value=value;if(monthly){monthly.classList.toggle('primary',value==='monthly');monthly.setAttribute('aria-pressed',String(value==='monthly'));}if(prepaid){prepaid.classList.toggle('primary',value==='prepaid');prepaid.setAttribute('aria-pressed',String(value==='prepaid'));}if(wrap)wrap.style.display=value==='prepaid'?'block':'none';updatePaymentDuePreview()}
@@ -811,7 +811,7 @@ function loadInvoiceSignature(e){const f=e.target.files&&e.target.files[0];if(!f
 const RATE_META_KEY='battal_net_rate_meta_v1';
 function rateLabel(){const el=document.getElementById('rateText');el.style.direction='ltr';el.style.unicodeBidi='isolate';el.style.textAlign='right';el.textContent=rate?('1 USD = '+fmt(rate)+' ل.س جديدة · '+fmt(rate*100)+' قديمة'):'لم يتم جلب سعر الصرف بعد'}
 function manualRate(){const v=prompt('سعر 1 دولار بالليرة السورية الجديدة:',rate||'');if(v===null)return;const n=Number(v);if(n>0){rate=n;localStorage.setItem(RATEKEY,String(rate));localStorage.setItem(RATE_META_KEY,JSON.stringify({mode:'manual',time:new Date().toISOString()}));queueCloudSave();rateLabel();document.getElementById('rateTime').textContent='آخر تعديل يدوي · '+new Date().toLocaleString('en-GB');render()}else alert('أدخل رقماً صحيحاً')}
-/* V138: use Liraty's documented free, no-key CORS API for Aleppo market sell rate.
+/* V140: use Liraty's documented free, no-key CORS API for Aleppo market sell rate.
    LiraScope's latest API now requires a key, so it is intentionally not used. */
 let rateRefreshBusy=false,lastRateRefreshAt=0;
 async function refreshMarketRate(){
@@ -855,16 +855,22 @@ let monthlyReminderShownThisOpen=false;
 function subscriberReminderDate(s){
  const raw=String(s&&s.startDateTime||'').slice(0,10);
  const m=raw.match(/^(\d{4})-(\d{2})-(\d{2})$/);
- if(m){const d=new Date(Number(m[1]),Number(m[2])-1,Number(m[3]));if(!isNaN(d))return d;}
- if(s&&s.subscriptionStartedAt){const d=new Date(s.subscriptionStartedAt);if(!isNaN(d))return d;}
- const now=new Date();return new Date(now.getFullYear(),now.getMonth(),1);
+ if(m){const year=Number(m[1]),month=Number(m[2])-1;return new Date(year,month,Math.min(30,new Date(year,month+1,0).getDate()));}
+ if(s&&s.subscriptionStartedAt){const d=new Date(s.subscriptionStartedAt);if(!isNaN(d))return new Date(d.getFullYear(),d.getMonth(),Math.min(30,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()));}
+ const now=new Date();return new Date(now.getFullYear(),now.getMonth(),Math.min(30,new Date(now.getFullYear(),now.getMonth()+1,0).getDate()));
 }
 function ensureSubscriberStartDates(){
- const now=new Date(),fallback=localDateValue(new Date(now.getFullYear(),now.getMonth(),1));let changed=false;
- subs.forEach(s=>{const raw=String(s.startDateTime||'').slice(0,10);if(!/^\d{4}-\d{2}-\d{2}$/.test(raw)){
-   if(s.subscriptionStartedAt){const d=new Date(s.subscriptionStartedAt);s.startDateTime=!isNaN(d)?localDateValue(d):fallback;}else{s.startDateTime=fallback;}
-   changed=true;
- }});
+ let changed=false;
+ subs.forEach(s=>{
+  const raw=String(s.startDateTime||'').slice(0,10),m=raw.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  let d=null;
+  if(m)d=new Date(Number(m[1]),Number(m[2])-1,1);
+  else if(s.subscriptionStartedAt){const old=new Date(s.subscriptionStartedAt);if(!isNaN(old))d=new Date(old.getFullYear(),old.getMonth(),1);}
+  if(!d){const now=new Date();d=new Date(now.getFullYear(),now.getMonth(),1);}
+  const day=Math.min(30,new Date(d.getFullYear(),d.getMonth()+1,0).getDate());
+  const normalized=localDateValue(new Date(d.getFullYear(),d.getMonth(),day));
+  if(raw!==normalized){s.startDateTime=normalized;changed=true;}
+ });
  if(changed){localStorage.setItem(KEY,JSON.stringify(subs));if(cloudUser&&cloudReady)queueCloudSave();}
  return changed;
 }
@@ -882,19 +888,25 @@ if(localStorage.getItem(REMINDER_LEGACY_MIGRATION_KEY)!=='1'){
  localStorage.setItem(REMINDER_LEGACY_MIGRATION_KEY,'1');
 }
 function subscriberReminderDueDate(s){
- const stored=s&&s.nextDueDate?new Date(s.nextDueDate):null;if(stored&&!isNaN(stored))return stored;
+ // الفاتورة الأخيرة هي المرجع الفعلي للاستحقاق؛ لا نسمح لتاريخ nextDueDate قديم/مستقبلي عالق بأن يجعل غير الدافع أخضر.
  const invoices=Array.isArray(s&&s.invoices)?s.invoices:[],latest=invoices.filter(x=>x&&x.date).slice().sort((a,b)=>new Date(b.date).getTime()-new Date(a.date).getTime())[0];
- if(latest){const saved=latest.paidThroughDate?new Date(latest.paidThroughDate):null;if(saved&&!isNaN(saved))return saved;const paidAt=new Date(latest.date);if(!isNaN(paidAt))return addMonthsClamped(paidAt,Math.max(1,Number(latest.paidMonths)||1));}
- return null;
+ if(latest){
+  const saved=latest.paidThroughDate?new Date(latest.paidThroughDate):null;
+  if(saved&&!isNaN(saved))return saved;
+  const paidAt=new Date(latest.date);
+  if(!isNaN(paidAt))return addMonthsClamped(paidAt,Math.max(1,Number(latest.paidMonths)||1));
+ }
+ // إذا لم توجد دفعة مسجلة، يكون الاستحقاق في اليوم 30 من الشهر الحالي (آخر يوم متاح في الأشهر الأقصر).
+ const now=new Date(),lastDay=new Date(now.getFullYear(),now.getMonth()+1,0).getDate();
+ return new Date(now.getFullYear(),now.getMonth(),Math.min(30,lastDay));
 }
 function subscriberReminderColorState(s){
  const now=new Date(),paidAt=subscriberReminderPaidAt(s),due=subscriberReminderDueDate(s);
- // أي مشترك لديه دفعة مسجلة: أصفر لأول 10 أيام من أحدث دفعة، ثم أخضر.
- // لا نعيده للأحمر بسبب يوم 29 ما دامت هناك دفعة مسجلة؛ ننتظر دورة تذكير جديدة بعد الاستحقاق.
- if(paidAt){const paidTime=new Date(paidAt).getTime(),age=now.getTime()-paidTime;if(Number.isFinite(paidTime)&&age>=0&&age<10*24*60*60*1000)return 'recent-paid';if(due&& !isNaN(due) && now<due)return 'not-due';return 'not-due';}
- if(s&&s.reminderLegacyRed)return 'due';
- const lastDay=new Date(now.getFullYear(),now.getMonth()+1,0).getDate();
- return now.getDate()>=Math.min(29,lastDay)?'due':'not-due';
+ // أي دفعة حديثة تبقى صفراء لمدة 10 أيام، حتى لو كان موعد الاستحقاق قد حان.
+ if(paidAt){const paidTime=new Date(paidAt).getTime(),age=now.getTime()-paidTime;if(Number.isFinite(paidTime)&&age>=0&&age<10*24*60*60*1000)return 'recent-paid';}
+ // الحالة الحمراء تعتمد على موعد الاستحقاق الفعلي، وليس على علم قديم أو تاريخ nextDueDate غير موثوق.
+ if(due&&!isNaN(due)&&now>=due)return 'due';
+ return 'not-due';
 }
 function subscriberReminderDueToday(s){return subscriberReminderColorState(s)==='due'}
 function showSubscriberReminder(id){const s=subs.find(x=>String(x.id)===String(id));if(!s)return;const due=s.nextDueDate?new Date(s.nextDueDate):subscriberReminderDate(s);alert('⚠️ تذكير بطال نت\n\nحان موعد تذكير المشترك: '+(s.name||'—')+'\nتاريخ الاستحقاق: '+due.toLocaleDateString('en-GB'));}
@@ -1328,7 +1340,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 async function logout(){sessionStorage.removeItem('battalNetTabLogin');cloudReady=false;cloudUser=null;if(cloudClient)await cloudClient.auth.signOut();document.getElementById('appWrap').style.display='none';document.getElementById('loginScreen').style.display='flex';document.getElementById('loginPass').value='';document.getElementById('loginError').textContent='';}
 
 
-function enterApp(){document.getElementById('loginScreen').style.display='none';document.getElementById('appWrap').style.display='block';if(profile&&cloudUser)profile.email=cloudUser.email||profile.email;const pe=document.getElementById('profileEmail');if(pe&&cloudUser)pe.value=cloudUser.email||'';ensureSubscriberStartDates();render();loadComplaints().catch(()=>{});}
+function enterApp(){document.getElementById('loginScreen').style.display='none';document.getElementById('appWrap').style.display='block';if(profile&&cloudUser)profile.email=cloudUser.email||profile.email;const pe=document.getElementById('profileEmail');if(pe&&cloudUser)pe.value=cloudUser.email||'';ensureSubscriberStartDates();render();loadComplaints().catch(()=>{});loadAdminConversations().catch(()=>{});}
 try{initCloud()}catch(e){} /* تهيئة الاتصال مبكراً لتقليل التأخير عند ضغط تسجيل الدخول */
 document.getElementById('loginTitle').textContent='أهلاً وسهلاً بك في بطال نت';
 document.getElementById('loginHint').textContent='يسعدنا وجودك معنا · أدخل بيانات الدخول للمتابعة.';
@@ -1337,7 +1349,7 @@ document.getElementById('loginPass').addEventListener('keydown',e=>{if(e.key==='
 rateLabel();applyOfficialSpeedPrices();ensureSubscriberStartDates();render();refreshMarketRate();setInterval(refreshMarketRate,15*60*1000);/* استعادة جلسة الدخول السحابية عند إعادة فتح التطبيق. */restoreCloudSession();setInterval(()=>{if(document.visibilityState==='visible'){processExpiredOffers();render();resumeCloudAfterBackground()}},60000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){processExpiredOffers();render();if(Date.now()-lastRateRefreshAt>5*60*1000)refreshMarketRate()}});
 
 // ===== نظام شكاوى المشتركين V110 =====
-const COMPLAINT_TYPES=['مشكلة بالراوتر','تغيير كلمة المرور','طلب صيانة','أخرى'];
+const COMPLAINT_TYPES=['طلب صيانة','طلب تغيير كلمة السر','طلب سبب ضعف النت','طلب بعنوان آخر','مشكلة بالراوتر','تغيير كلمة المرور','أخرى'];
 let complaintCache=[];
 let complaintChannel=null;
 let complaintKnownIds=new Set();
@@ -1355,7 +1367,7 @@ function notifyNewComplaint(r){
  }catch(e){console.warn('Browser notification unavailable',e)}
 }
 function complaintStatusLabel(status){
- const labels={new:'جديدة',processing:'قيد المعالجة',resolved:'تم الحل'};
+ const labels={new:'جديدة',processing:'قيد المعالجة',resolved:'تم الحل',rejected:'مرفوض'};
  return labels[String(status||'new')]||'جديدة';
 }
 function complaintCard(r){
@@ -1363,15 +1375,16 @@ function complaintCard(r){
  const wa=whatsappBusinessUrl(r.phone,waMessage);
  const details=r.request_details||r.details||'';
  const cardKey='complaintDetails_'+String(r.id).replace(/[^a-zA-Z0-9_-]/g,'');
- return `<article class="complaint-card complaint-card-collapsed"><button type="button" class="complaint-summary" aria-expanded="false" onclick="toggleComplaintDetails('${cardKey}',this)"><span><b>${esc(r.request_type||'شكوى')}</b><small>${esc(r.subscriber_name||'—')} · ${esc(r.request_code||('#'+r.id))}</small></span><span class="complaint-summary-arrow">⌄</span></button><div class="complaint-detail-body" id="${cardKey}"><div class="complaint-card-head"><h3>${esc(r.request_type||'شكوى')}</h3><span class="complaint-status">${complaintStatusLabel(r.status)}</span></div><div class="complaint-meta"><div><b>رقم الطلب:</b> <strong dir="ltr">${esc(r.request_code||('#'+r.id))}</strong></div><div><b>الاسم:</b> ${esc(r.subscriber_name||'—')}</div><div><b>الهاتف:</b> <a href="${wa}" target="_blank" rel="noopener" class="complaint-phone">${esc(r.phone||'—')}</a></div><div><b>سرعة الاشتراك:</b> ${esc(r.speed||'—')}</div><div><b>التاريخ:</b> ${new Date(r.created_at).toLocaleString('en-GB')}</div></div>${details?`<p class="complaint-details"><b>التفاصيل:</b> ${esc(details)}</p>`:''}<div class="complaint-actions"><a href="${wa}" target="_blank" rel="noopener">فتح واتساب</a><button type="button" onclick="updateComplaint('${String(r.id).replace(/'/g,'')}','new')">جديدة</button><button type="button" onclick="updateComplaint('${String(r.id).replace(/'/g,'')}','processing')">قيد المعالجة</button><button type="button" class="complaint-delete-btn" onclick="updateComplaint('${String(r.id).replace(/'/g,'')}','resolved')">تم الحل · حذف الشكوى</button></div></div></article>`;
+ return `<article class="complaint-card complaint-card-collapsed"><button type="button" class="complaint-summary" aria-expanded="false" onclick="toggleComplaintDetails('${cardKey}',this)"><span><b>${esc(r.request_type||'شكوى')}</b><small>${esc(r.subscriber_name||'—')} · ${esc(r.request_code||('#'+r.id))}</small></span><span class="complaint-summary-arrow">⌄</span></button><div class="complaint-detail-body" id="${cardKey}"><div class="complaint-card-head"><h3>${esc(r.request_type||'شكوى')}</h3><span class="complaint-status">${complaintStatusLabel(r.status)}</span></div><div class="complaint-meta"><div><b>رقم الطلب:</b> <strong dir="ltr">${esc(r.request_code||('#'+r.id))}</strong></div><div><b>الاسم:</b> ${esc(r.subscriber_name||'—')}</div><div><b>الهاتف:</b> <a href="${wa}" target="_blank" rel="noopener" class="complaint-phone">${esc(r.phone||'—')}</a></div><div><b>سرعة الاشتراك:</b> ${esc(r.speed||'—')}</div><div><b>التاريخ:</b> ${new Date(r.created_at).toLocaleString('en-GB')}</div></div>${details?`<p class="complaint-details"><b>التفاصيل:</b> ${esc(details)}</p>`:''}<div class="complaint-actions"><a href="${wa}" target="_blank" rel="noopener">فتح واتساب</a><button type="button" onclick="updateComplaint('${String(r.id).replace(/'/g,'')}','new')">جديدة</button><button type="button" onclick="updateComplaint('${String(r.id).replace(/'/g,'')}','processing')">قيد المعالجة</button><button type="button" class="complaint-delete-btn" onclick="updateComplaint('${String(r.id).replace(/'/g,'')}','resolved')">تم الحل</button><button type="button" onclick="updateComplaint('${String(r.id).replace(/'/g,'')}','rejected')">مرفوض</button></div></div></article>`;
 }
 function toggleComplaintDetails(id,btn){const el=document.getElementById(id);if(!el)return;const card=el.closest('.complaint-card');const opened=card.classList.toggle('complaint-card-open');btn.setAttribute('aria-expanded',opened?'true':'false');}
-function toggleComplaintGroup(k){['new','processing'].forEach(x=>{const g=document.getElementById('complaintGroup_'+x);if(g)g.classList.toggle('open',x===k&& !g.classList.contains('open'));});}
+function toggleComplaintGroup(k){['new','processing','closed'].forEach(x=>{const g=document.getElementById('complaintGroup_'+x);if(g)g.classList.toggle('open',x===k&& !g.classList.contains('open'));});}
 function renderComplaintTab(){
- ['new','processing'].forEach(k=>{
+ ['new','processing','closed'].forEach(k=>{
   const list=document.getElementById('complaintsList_'+k);if(!list)return;
-  const items=complaintCache.filter(x=>(x.status||'new')===k);
-  list.innerHTML=items.length?items.map(complaintCard).join(''):`<div class="complaint-empty">لا توجد ${k==='new'?'شكاوى جديدة':'شكاوى قيد المعالجة'} حالياً.</div>`;
+  const items=complaintCache.filter(x=>k==='closed'?['resolved','rejected'].includes(x.status||'new'):(x.status||'new')===k);
+  const empty=k==='new'?'شكاوى جديدة':k==='processing'?'شكاوى قيد المعالجة':'طلبات مغلقة';
+  list.innerHTML=items.length?items.map(complaintCard).join(''):`<div class="complaint-empty">لا توجد ${empty} حالياً.</div>`;
   const n=document.getElementById('complaintCount_'+k);if(n)n.textContent=String(items.length);
  });
 }
@@ -1399,11 +1412,11 @@ async function loadComplaints(){
   const badge=document.getElementById('complaintsBellCount');if(badge){badge.textContent=String(fresh);badge.style.display=fresh?'inline-flex':'none'}
   renderComplaintTab();
  }catch(e){
-  ['new','processing'].forEach(k=>{const list=document.getElementById('complaintsList_'+k);if(list)list.innerHTML='<p style="color:#ffaaaa">تعذّر تحميل الشكاوى: '+esc(e.message)+'</p>'});
+  ['new','processing','closed'].forEach(k=>{const list=document.getElementById('complaintsList_'+k);if(list)list.innerHTML='<p style="color:#ffaaaa">تعذّر تحميل الشكاوى: '+esc(e.message)+'</p>'});
  }
 }
 async function updateComplaint(id,status){
- if(!['new','processing','resolved'].includes(status))return;
+ if(!['new','processing','resolved','rejected'].includes(status))return;
  try{const {error}=await cloudClient.from('battal_service_requests').update({status,updated_at:new Date().toISOString()}).eq('id',id).eq('owner_id',cloudUser.id);if(error)throw error;await loadComplaints()}catch(e){alert('تعذّر تحديث حالة الشكوى: '+e.message)}
 }
 async function deleteComplaint(id,solved=false){
@@ -1416,6 +1429,72 @@ async function openComplaints(){
  await loadComplaints();
  if(!complaintChannel&&cloudClient&&cloudUser){complaintChannel=cloudClient.channel('battal-complaints-'+cloudUser.id).on('postgres_changes',{event:'*',schema:'public',table:'battal_service_requests',filter:'owner_id=eq.'+cloudUser.id},()=>loadComplaints()).subscribe()}
 }
+
+let adminConversationRows=[],adminActiveConversation=null,adminChatChannel=null,adminChatBusy=false;
+function adminChatStatus(message,isError=false){const el=document.getElementById('adminChatStatus');if(el){el.textContent=message||'';el.style.color=isError?'#ffaaa2':'#c9bd9e'}}
+function adminChatTime(value){if(!value)return '';const d=new Date(value);return Number.isNaN(d.getTime())?'':d.toLocaleString('en-GB',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:true})}
+async function loadAdminConversations(){
+ if(!cloudClient||!cloudUser){adminChatStatus('يجب تسجيل الدخول أولاً.',true);return}
+ const list=document.getElementById('adminConversationList');if(list)list.textContent='جارٍ تحميل المحادثات…';
+ try{
+  const {data,error}=await cloudClient.from('battal_conversations').select('id,subscriber_id,subscriber_name,subscriber_phone,last_message_at,unread_count').eq('owner_id',cloudUser.id).order('last_message_at',{ascending:false}).limit(200);
+  if(error)throw error;
+  adminConversationRows=data||[];
+  const ids=adminConversationRows.map(x=>x.id);
+  if(ids.length){
+   const last=await cloudClient.from('battal_messages').select('conversation_id,body,sender,created_at').in('conversation_id',ids).eq('owner_id',cloudUser.id).order('created_at',{ascending:false});
+   if(last.error)throw last.error;
+   const map=new Map();(last.data||[]).forEach(m=>{if(!map.has(m.conversation_id))map.set(m.conversation_id,m)});
+   adminConversationRows.forEach(x=>x.lastMessage=map.get(x.id)||null);
+  }
+  renderAdminConversationList();
+  const unread=adminConversationRows.reduce((n,x)=>n+Number(x.unread_count||0),0),badge=document.getElementById('adminConversationsCount');
+  if(badge){badge.textContent=String(unread);badge.style.display=unread?'inline-flex':'none'}
+ }catch(e){if(list)list.innerHTML='<p class="bn-chat-empty">تعذّر تحميل المحادثات: '+esc(e.message)+'</p>';adminChatStatus('تعذّر تحميل المحادثات: '+(e.message||'خطأ غير معروف'),true)}
+}
+function renderAdminConversationList(){
+ const el=document.getElementById('adminConversationList');if(!el)return;
+ const q=String(document.getElementById('adminConversationSearch')?.value||'').trim().toLowerCase();
+ const rows=adminConversationRows.filter(x=>(String(x.subscriber_name||'')+' '+String(x.subscriber_phone||'')+' '+String(x.subscriber_id||'')).toLowerCase().includes(q));
+ if(!rows.length){el.innerHTML='<p class="bn-chat-empty">لا توجد محادثات مطابقة حالياً.</p>';return}
+ el.innerHTML=rows.map(x=>'<button type="button" class="bn-chat-item '+(x.id===adminActiveConversation?'active':'')+'" onclick="openAdminConversation('+JSON.stringify(x.id)+')"><b>'+esc(x.subscriber_name||'مشترك')+(Number(x.unread_count||0)?'<span class="bn-chat-unread">'+Number(x.unread_count)+'</span>':'')+'</b><small dir="ltr">'+esc(x.subscriber_phone||x.subscriber_id||'')+'</small><small>'+esc(x.lastMessage?.body||'لا توجد رسائل بعد')+'</small><small>'+esc(adminChatTime(x.last_message_at))+'</small></button>').join('');
+}
+async function openAdminConversations(){
+ const modal=document.getElementById('adminConversationsModal');if(!modal)return;modal.style.display='block';adminChatStatus('');
+ await loadAdminConversations();
+ if(!adminChatChannel&&cloudClient&&cloudUser){adminChatChannel=cloudClient.channel('battal-admin-chat-'+cloudUser.id).on('postgres_changes',{event:'*',schema:'public',table:'battal_messages',filter:'owner_id=eq.'+cloudUser.id},()=>{loadAdminConversations();if(adminActiveConversation)loadAdminConversationMessages(adminActiveConversation)}).subscribe()}
+}
+function closeAdminConversations(){const modal=document.getElementById('adminConversationsModal');if(modal)modal.style.display='none'}
+async function openAdminConversation(id){
+ adminActiveConversation=id;renderAdminConversationList();
+ const row=adminConversationRows.find(x=>x.id===id);document.getElementById('adminChatTitle').textContent=(row?.subscriber_name||'محادثة المشترك')+' — '+(row?.subscriber_phone||row?.subscriber_id||'');
+ const input=document.getElementById('adminChatInput'),send=document.getElementById('adminChatSend');if(input)input.disabled=false;if(send)send.disabled=false;
+ await loadAdminConversationMessages(id);
+}
+async function loadAdminConversationMessages(id){
+ const box=document.getElementById('adminChatMessages');if(!box||!cloudClient||!cloudUser)return;
+ try{
+  const {data,error}=await cloudClient.from('battal_messages').select('id,sender,body,created_at,read_at').eq('conversation_id',id).eq('owner_id',cloudUser.id).order('created_at',{ascending:true}).limit(500);
+  if(error)throw error;
+  box.innerHTML=(data||[]).map(m=>'<div class="bn-chat-bubble '+(m.sender==='admin'?'admin':'customer')+'">'+esc(m.body)+'<small>'+esc(m.sender==='admin'?'المدير':'المشترك')+' · '+esc(adminChatTime(m.created_at))+'</small></div>').join('')||'<p class="bn-chat-empty">لا توجد رسائل بعد.</p>';
+  box.scrollTop=box.scrollHeight;
+  const unreadIds=(data||[]).filter(m=>m.sender==='customer'&&!m.read_at).map(m=>m.id);
+  if(unreadIds.length){const now=new Date().toISOString();const mark=await cloudClient.from('battal_messages').update({read_at:now}).in('id',unreadIds).eq('owner_id',cloudUser.id);if(mark.error)throw mark.error;await cloudClient.from('battal_conversations').update({unread_count:0}).eq('id',id).eq('owner_id',cloudUser.id);await loadAdminConversations()}
+ }catch(e){box.innerHTML='<p class="bn-chat-empty">تعذّر تحميل الرسائل: '+esc(e.message)+'</p>';adminChatStatus('تعذّر تحميل الرسائل.',true)}
+}
+async function sendAdminChatMessage(event){
+ event.preventDefault();if(adminChatBusy||!adminActiveConversation||!cloudClient||!cloudUser)return;
+ const input=document.getElementById('adminChatInput'),body=String(input?.value||'').trim();if(!body)return;
+ const row=adminConversationRows.find(x=>x.id===adminActiveConversation);if(!row)return;
+ adminChatBusy=true;const btn=document.getElementById('adminChatSend');if(btn)btn.disabled=true;
+ try{
+  const {error}=await cloudClient.from('battal_messages').insert({conversation_id:row.id,owner_id:cloudUser.id,subscriber_id:row.subscriber_id,sender:'admin',body});
+  if(error)throw error;
+  input.value='';await loadAdminConversationMessages(row.id);await loadAdminConversations();adminChatStatus('تم إرسال الرسالة وحفظها في المحادثة.');
+ }catch(e){adminChatStatus('تعذّر إرسال الرسالة: '+(e.message||'خطأ غير معروف'),true)}
+ finally{adminChatBusy=false;if(btn)btn.disabled=false}
+}
+
 function closeComplaints(){const m=document.getElementById('complaintsModal');if(m)m.style.display='none'}
 
 
@@ -1472,9 +1551,29 @@ function closeComplaints(){const m=document.getElementById('complaintsModal');if
   <div class="complaint-groups">
    <section class="complaint-group" id="complaintGroup_new"><div class="complaint-group-head" role="button" tabindex="0" onclick="toggleComplaintGroup('new')" onkeydown="if(event.key==='Enter'||event.key===' ')toggleComplaintGroup('new')"><h3>الشكاوى الجديدة</h3><span id="complaintCount_new">0</span><span class="complaint-group-arrow">⌄</span></div><div id="complaintsList_new" class="complaint-group-list">جارٍ تحميل الشكاوى…</div></section>
    <section class="complaint-group" id="complaintGroup_processing"><div class="complaint-group-head" role="button" tabindex="0" onclick="toggleComplaintGroup('processing')" onkeydown="if(event.key==='Enter'||event.key===' ')toggleComplaintGroup('processing')"><h3>قيد المعالجة</h3><span id="complaintCount_processing">0</span><span class="complaint-group-arrow">⌄</span></div><div id="complaintsList_processing" class="complaint-group-list"><div class="complaint-empty">لا توجد طلبات.</div></div></section>
+   <section class="complaint-group" id="complaintGroup_closed"><div class="complaint-group-head" role="button" tabindex="0" onclick="toggleComplaintGroup('closed')" onkeydown="if(event.key==='Enter'||event.key===' ')toggleComplaintGroup('closed')"><h3>تم الحل / مرفوض</h3><span id="complaintCount_closed">0</span><span class="complaint-group-arrow">⌄</span></div><div id="complaintsList_closed" class="complaint-group-list"><div class="complaint-empty">لا توجد طلبات مغلقة.</div></div></section>
   </div>
  </div>
 </div>
+<div class="modal" id="adminConversationsModal" style="display:none;position:fixed;inset:0;z-index:100006;background:#000d;overflow:auto;padding:16px" onclick="if(event.target===this)closeAdminConversations()">
+ <div class="bn-chat-shell">
+  <div class="bn-chat-head"><div><h2>📧 محادثات المشتركين</h2><p>محادثات خاصة بين المشترك والمدير، مرتبة بالأحدث أولاً.</p></div><button type="button" onclick="closeAdminConversations()">إغلاق ✕</button></div>
+  <div class="bn-chat-layout">
+   <aside class="bn-chat-list"><div class="bn-chat-list-tools"><input id="adminConversationSearch" type="search" placeholder="ابحث باسم المشترك أو رقمه…" oninput="renderAdminConversationList()"><button type="button" onclick="loadAdminConversations()">تحديث</button></div><div id="adminConversationList" class="bn-chat-conversations">جارٍ تحميل المحادثات…</div></aside>
+   <section class="bn-chat-thread"><div id="adminChatTitle" class="bn-chat-title">اختر محادثة لعرض الرسائل</div><div id="adminChatMessages" class="bn-chat-messages"><p class="bn-chat-empty">ستظهر الرسائل هنا.</p></div><form id="adminChatForm" class="bn-chat-compose" onsubmit="sendAdminChatMessage(event)"><input id="adminChatInput" maxlength="4000" autocomplete="off" placeholder="اكتب رسالتك للمشترك…" disabled><button id="adminChatSend" type="submit" disabled>إرسال</button></form></section>
+  </div>
+  <p id="adminChatStatus" class="bn-chat-status" role="status" aria-live="polite"></p>
+ </div>
+</div>
+<style>
+.bn-chat-shell{max-width:1050px;margin:12px auto;padding:16px;border:1px solid #b8954d;border-radius:18px;background:linear-gradient(145deg,#171612,#242017);color:#f5ecd8;box-shadow:0 15px 55px #000b}
+.bn-chat-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.bn-chat-head h2{margin:0;color:#e9cb83}.bn-chat-head p{margin:6px 0 14px;color:#c9bd9e;font-size:13px}.bn-chat-head button,.bn-chat-list-tools button,.bn-chat-compose button{border:1px solid #b8954d;border-radius:9px;padding:9px 12px;background:#282319;color:#f5e6c0;cursor:pointer}
+.bn-chat-layout{display:grid;grid-template-columns:minmax(230px,34%) 1fr;gap:12px;min-height:470px}.bn-chat-list,.bn-chat-thread{min-width:0;border:1px solid #6f5c36;border-radius:13px;background:#100f0d;padding:10px}
+.bn-chat-list-tools{display:flex;gap:7px}.bn-chat-list-tools input,.bn-chat-compose input{min-width:0;flex:1;background:#080808;border:1px solid #6f5c36;border-radius:9px;padding:10px;color:#fff;font:inherit}
+.bn-chat-conversations{display:grid;gap:7px;margin-top:10px;max-height:58vh;overflow:auto}.bn-chat-item{width:100%;text-align:right;padding:11px;border:1px solid #4f432c;border-radius:10px;background:#1a1813;color:#f5ecd8;cursor:pointer}.bn-chat-item.active{border-color:#e0bf70;background:#2b2417}.bn-chat-item b{display:block;color:#f0d58f}.bn-chat-item small{display:block;color:#c9bd9e;margin-top:5px;line-height:1.5}.bn-chat-unread{float:left;background:#a52323;color:white;border-radius:20px;padding:2px 7px;font-size:11px}
+.bn-chat-title{padding:7px 4px 12px;border-bottom:1px solid #594a2e;color:#f0d58f;font-weight:bold}.bn-chat-messages{display:flex;flex-direction:column;gap:9px;padding:12px 2px;max-height:50vh;min-height:320px;overflow:auto}.bn-chat-bubble{max-width:84%;padding:10px 12px;border:1px solid #5b4b2d;border-radius:13px;background:#211e17;align-self:flex-start;overflow-wrap:anywhere;white-space:pre-wrap}.bn-chat-bubble.admin{align-self:flex-end;background:#332a19;border-color:#a4864d}.bn-chat-bubble small{display:block;margin-top:6px;color:#b9aa85;font-size:10px}.bn-chat-compose{display:flex;gap:8px}.bn-chat-compose button{background:linear-gradient(120deg,#d9bd78,#967238);color:#17130a;font-weight:bold}.bn-chat-compose button:disabled,.bn-chat-compose input:disabled{opacity:.5}.bn-chat-empty,.bn-chat-status{color:#c9bd9e;text-align:center;font-size:13px}.bn-chat-status{min-height:18px}
+@media(max-width:700px){.bn-chat-layout{grid-template-columns:1fr;min-height:0}.bn-chat-conversations{max-height:210px}.bn-chat-messages{min-height:230px;max-height:42vh}.bn-chat-head{flex-direction:column}.bn-chat-head button{align-self:flex-start}}
+</style>
 <style>
 .complaint-groups{display:grid;grid-template-columns:1fr;gap:16px;margin-top:16px}
 .complaint-group{border:1px solid #8e7544;border-radius:16px;padding:12px;background:linear-gradient(145deg,#171610,#211d15);min-width:0}
