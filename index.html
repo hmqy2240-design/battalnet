@@ -1481,7 +1481,7 @@ function renderAdminConversationList(){
  const q=String(document.getElementById('adminConversationSearch')?.value||'').trim().toLowerCase();
  const rows=adminConversationRows.filter(x=>(String(x.subscriber_name||'')+' '+String(x.subscriber_phone||'')+' '+String(x.subscriber_id||'')).toLowerCase().includes(q));
  if(!rows.length){el.innerHTML='<p class="bn-chat-empty">لا توجد محادثات مطابقة حالياً.</p>';return}
- el.innerHTML=rows.map(x=>{const displayName=String(x.subscriber_name||'').trim()||String(x.subscriber_phone||x.subscriber_id||'مشترك').trim();return '<button type="button" class="bn-chat-item '+(x.id===adminActiveConversation?'active':'')+'" data-conversation-id="'+esc(x.id)+'"><b>'+esc(displayName)+(Number(x.unread_count||0)?'<span class="bn-chat-unread">'+Number(x.unread_count)+'</span>':'')+'</b><small>'+esc(adminChatTime(x.last_message_at))+'</small></button>'}).join('');
+ el.innerHTML=rows.map(x=>{const savedName=String(x.subscriber_name||'').trim();const displayName=(!savedName||savedName==='مشترك')?String(x.subscriber_phone||x.subscriber_id||'مشترك').trim():savedName;return '<button type="button" class="bn-chat-item '+(x.id===adminActiveConversation?'active':'')+'" data-conversation-id="'+esc(x.id)+'"><b>'+esc(displayName)+'</b><small>'+esc(adminChatTime(x.last_message_at))+'</small></button>'}).join('');
  el.querySelectorAll('[data-conversation-id]').forEach(button=>button.addEventListener('click',()=>openAdminConversation(button.getAttribute('data-conversation-id'))));
 }
 async function openAdminConversations(){
