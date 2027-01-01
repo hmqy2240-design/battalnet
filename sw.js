@@ -3,7 +3,7 @@
  * Adds Web Push notification display and notification-click navigation.
  */
 const CACHE='battal-net-v108-pwa-v3';
-const SHELL=['./','./index.html','./manifest.webmanifest','./notification-bn-wifi.svg','./notification-bn-wifi.svg','./apple-touch-icon.png','./notification-bn-wifi.svg','./complaints.html','./complaints.webmanifest'];
+const SHELL=['./','./index.html','./manifest.webmanifest','./notification-bn-wifi.svg' ,'./apple-touch-icon.png','./notification-bn-wifi.svg','./complaints.html','./complaints.webmanifest'];
 
 self.addEventListener('install',event=>{
   event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL)).then(()=>self.skipWaiting()));
@@ -45,8 +45,8 @@ self.addEventListener('push',event=>{
   const title=payload.title||'شكوى جديدة · BATTAL NET';
   const options={
     body:payload.body||'وصلك تحديث جديد بخصوص طلبات المشتركين.',
-    icon:payload.icon||'./icon-192.png',
-    badge:payload.badge||'./icon-192.png',
+    icon:payload.icon||'./notification-bn-wifi.svg',
+    badge:payload.badge||'./notification-bn-wifi.svg',
     tag:payload.tag||('battal-net-'+(payload.request_code||Date.now())),
     renotify:true,
     requireInteraction:true,
