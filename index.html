@@ -236,7 +236,7 @@ input,select,textarea{
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="BATTAL NET">
-<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="icon" type="image/svg+xml" href="./notification-bn-wifi.svg">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
 
 <style id="battal-v91-only-circular-center-logo">
@@ -1392,7 +1392,7 @@ function notifyNewComplaint(r){
  const body='طلب '+(r.request_code||'')+' من '+(r.subscriber_name||'مشترك')+' — '+(r.request_type||'شكوى');
  try{
   if('Notification'in window&&Notification.permission==='granted'){
-   if(navigator.serviceWorker?.controller){navigator.serviceWorker.ready.then(reg=>reg.showNotification(title,{body,tag:'battal-complaint-'+r.id,icon:'./icon-192.png'})).catch(()=>new Notification(title,{body}))}
+   if(navigator.serviceWorker?.controller){navigator.serviceWorker.ready.then(reg=>reg.showNotification(title,{body,tag:'battal-complaint-'+r.id,icon:'./notification-bn-wifi.svg'})).catch(()=>new Notification(title,{body}))}
    else new Notification(title,{body});
   }
  }catch(e){console.warn('Browser notification unavailable',e)}
