@@ -1017,8 +1017,8 @@ function drawSubscriptionStartCard(s){
   const boxY=y-78;
   ctx.fillStyle='rgba(255,255,255,.045)';ctx.strokeStyle='rgba(198,164,91,.8)';ctx.lineWidth=3;
   ctx.beginPath();ctx.roundRect(105,boxY,W-210,230,28);ctx.fill();ctx.stroke();
-  ctx.fillStyle='#d9bb72';ctx.font='bold 39px Tahoma,Arial';ctx.textAlign='center';ctx.direction='rtl';ctx.fillText(item.label,W/2,y-15);
-  ctx.fillStyle='#fff8e8';ctx.font='bold 66px Tahoma,Arial';ctx.textAlign='center';ctx.direction='ltr';
+  ctx.fillStyle='#d9bb72';ctx.font='bold 36px Tahoma,Arial';ctx.textAlign='center';ctx.direction='rtl';ctx.fillText(item.label,W/2,y-15);
+  ctx.fillStyle='#f5d21f';ctx.font='bold 66px Tahoma,Arial';ctx.textAlign='center';ctx.direction='ltr';
   let value=item.value;
   while(ctx.measureText(value).width>W-290&&ctx.font.match(/(\d+)px/)){const size=Number(ctx.font.match(/(\\d+)px/)[1]);ctx.font='bold '+Math.max(34,size-2)+'px Tahoma,Arial';}
   ctx.fillText(value,W/2,y+83);
