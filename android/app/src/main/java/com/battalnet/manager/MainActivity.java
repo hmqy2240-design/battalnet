@@ -43,6 +43,8 @@ public class MainActivity extends Activity {
         s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setDatabaseEnabled(true);
         s.setAllowFileAccess(false); s.setAllowContentAccess(false);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        // Always fetch the current GitHub Pages HTML and enforce Western digits in the native APK WebView.
+        s.setCacheMode(WebSettings.LOAD_NO_CACHE);
         s.setSupportZoom(false); s.setBuiltInZoomControls(false); s.setDisplayZoomControls(false);
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(webView,false);
@@ -65,6 +67,7 @@ public class MainActivity extends Activity {
             }
             @Override public void onPageFinished(WebView v,String url){
                 super.onPageFinished(v,url);
+                v.evaluateJavascript("(function(){var cv=function(s){return String(s).replace(/[٠-٩۰-۹]/g,function(c){var n=c.charCodeAt(0);return String.fromCharCode(n-(n>=0x6f0?0x6f0:0x660)+0x30);});};var fix=function(root){if(!root)return;var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),n,a=[];while(w.nextNode())a.push(w.currentNode);a.forEach(function(x){x.nodeValue=cv(x.nodeValue);});if(root.nodeType===1){['placeholder','title','aria-label','value'].forEach(function(k){if(root.hasAttribute(k))root.setAttribute(k,cv(root.getAttribute(k)));});if(root.matches('input,textarea'))root.value=cv(root.value);if(root.querySelectorAll)root.querySelectorAll('input,textarea,[placeholder],[title],[aria-label]').forEach(function(e){['placeholder','title','aria-label','value'].forEach(function(k){if(e.hasAttribute(k))e.setAttribute(k,cv(e.getAttribute(k)));});if(e.matches('input,textarea'))e.value=cv(e.value);});}};fix(document.body);new MutationObserver(function(rs){rs.forEach(function(r){if(r.type==='characterData')r.target.nodeValue=cv(r.target.nodeValue);else r.addedNodes.forEach(function(n){if(n.nodeType===1||n.nodeType===3)fix(n);});});}).observe(document.body,{subtree:true,childList:true,characterData:true});})();", null);
                 FirebaseMessaging.getInstance().getToken().addOnSuccessListener(token -> {
                     String quoted = JSONObject.quote(token);
                     v.evaluateJavascript("if(window.BattalNetSetFcmToken){window.BattalNetSetFcmToken("+quoted+");}", null);
