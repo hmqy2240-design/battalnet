@@ -1007,7 +1007,7 @@ function drawSubscriptionStartCard(s){
  ctx.textAlign='center';ctx.direction='rtl';
  ctx.fillStyle='#e2c477';ctx.font='bold 64px Tahoma,Arial';ctx.fillText('BATTAL NET',W/2,510);
  ctx.fillStyle='#f4ead1';ctx.font='bold 52px Tahoma,Arial';ctx.fillText('بطاقة بيانات اشتراكك',W/2,620);
- ctx.fillStyle='#b9a36e';ctx.font='bold 31px Tahoma,Arial';ctx.fillText('احتفظ بهذه البطاقة لتسجيل الدخول إلى BATTAL HELP',W/2,700);
+ // تم نقل التوضيح إلى أسفل البطاقة حتى لا يتداخل مع خانات الأرقام.
  const fields=[
   {label:'رقم الهاتف',value:String(s.phone||'غير مسجل')},
   {label:'رقم حساب الراوتر',value:String(s.routerAccount||'غير مسجل')}
@@ -1025,8 +1025,9 @@ function drawSubscriptionStartCard(s){
   y+=260;
  });
  ctx.textAlign='center';ctx.direction='rtl';
- ctx.fillStyle='#e4c477';ctx.font='bold 33px Tahoma,Arial';ctx.fillText('مهم جداً',W/2,1295);
- ctx.fillStyle='#e8e1d1';ctx.font='bold 27px Tahoma,Arial';ctx.fillText('احتفظ بالرقمين ولا تشارك بياناتك مع الآخرين',W/2,1350);
+ ctx.fillStyle='#e4c477';ctx.font='bold 33px Tahoma,Arial';ctx.fillText('مهم جداً',W/2,1245);
+ ctx.fillStyle='#b9a36e';ctx.font='bold 27px Tahoma,Arial';ctx.fillText('احتفظ بهذه البطاقة لتسجيل الدخول إلى BATTAL HELP',W/2,1300);
+ ctx.fillStyle='#e8e1d1';ctx.font='bold 27px Tahoma,Arial';ctx.fillText('احتفظ بالرقمين ولا تشارك بياناتك مع الآخرين',W/2,1355);
  ctx.fillStyle='#a99a78';ctx.font='24px Tahoma,Arial';ctx.fillText('BATTAL NET · بطّال نت',W/2,1410);
  c.toBlob(b=>{activeStartCardBlob=b},'image/png');
 }
