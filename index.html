@@ -1489,7 +1489,7 @@ async function openAdminConversations(){
  await loadAdminConversations();
  if(!adminChatChannel&&cloudClient&&cloudUser){adminChatChannel=cloudClient.channel('battal-admin-chat-'+cloudUser.id).on('postgres_changes',{event:'*',schema:'public',table:'battal_messages',filter:'owner_id=eq.'+cloudUser.id},()=>{loadAdminConversations();if(adminActiveConversation)loadAdminConversationMessages(adminActiveConversation)}).subscribe()}
 }
-function closeAdminConversations(){const modal=document.getElementById('adminConversationsModal');if(modal)modal.style.display='none'}
+function closeAdminConversations(){backToAdminConversationList();const modal=document.getElementById('adminConversationsModal');if(modal)modal.style.display='none'}
 function backToAdminConversationList(){
  const shell=document.querySelector('#adminConversationsModal .bn-chat-shell');if(shell)shell.classList.remove('chat-open');
  adminActiveConversation=null;
