@@ -39,7 +39,7 @@
   <button class="send" type="submit" id="portalChatLoginBtn">دخول إلى المحادثات</button>
  </form>
  <div id="portalChatThread" class="portal-chat-thread hidden">
-  <div class="portal-chat-title"><span id="portalChatSubscriberName">محادثتك مع المدير</span><button type="button" id="portalChatLogoutBtn">تسجيل الخروج</button></div>
+  <div class="portal-chat-title"><span id="portalChatSubscriberName">محادثتك مع المدير</span><div style="display:flex;gap:7px;flex-wrap:wrap"><button type="button" id="portalChatDeleteBtn" style="border:1px solid #a55;border-radius:8px;padding:7px 10px;background:#572020;color:#fff">🗑️ حذف المحادثة</button><button type="button" id="portalChatLogoutBtn">تسجيل الخروج</button></div></div>
   <div id="portalChatMessages" class="portal-chat-messages" aria-live="polite"><p class="portal-chat-empty">جارٍ تحميل الرسائل…</p></div>
   <form id="portalChatSendForm" class="portal-chat-compose"><input id="portalChatMessageInput" maxlength="4000" autocomplete="off" placeholder="اكتب رسالتك هنا…" required><button type="submit" id="portalChatSendBtn">إرسال</button></form>
  </div>
@@ -123,12 +123,25 @@ async function portalChatLogout(){
  if(portalChatToken){try{await portalChatRequest({op:'logout',token:portalChatToken})}catch(e){}}
  portalChatToken='';localStorage.removeItem(portalChatStorageKey());portalChatThread.classList.add('hidden');portalChatLoginForm.classList.remove('hidden');portalChatSetStatus('تم تسجيل الخروج من المحادثات.');
 }
+async function portalChatDeleteConversation(){
+ if(!portalChatToken)return;
+ if(!confirm('سيتم حذف المحادثة وجميع رسائلها من الطرفين نهائياً. هل تريد المتابعة؟'))return;
+ const button=document.getElementById('portalChatDeleteBtn');if(button)button.disabled=true;
+ try{
+  await portalChatRequest({op:'delete_conversation',token:portalChatToken});
+  portalChatToken='';localStorage.removeItem(portalChatStorageKey());
+  portalChatThread.classList.add('hidden');portalChatLoginForm.classList.remove('hidden');
+  portalChatRender([]);portalChatSetStatus('تم حذف المحادثة ورسائلها من الطرفين. يمكنك بدء محادثة جديدة عند الحاجة.');
+ }catch(e){portalChatSetStatus('تعذّر حذف المحادثة: '+e.message,true)}
+ finally{if(button)button.disabled=false}
+}
 document.getElementById('portalTrackingForm')?.addEventListener('submit',portalTrackingSubmit);
 document.getElementById('openPortalChatBtn')?.addEventListener('click',portalChatOpen);
 document.getElementById('closePortalChatBtn')?.addEventListener('click',portalChatClose);
 portalChatLoginForm?.addEventListener('submit',portalChatLogin);
 document.getElementById('portalChatSendForm')?.addEventListener('submit',portalChatSend);
 document.getElementById('portalChatLogoutBtn')?.addEventListener('click',portalChatLogout);
+document.getElementById('portalChatDeleteBtn')?.addEventListener('click',portalChatDeleteConversation);
 
 const form=document.getElementById('complaintForm'),otherBox=document.getElementById('otherBox'),details=document.getElementById('details'),msg=document.getElementById('msg'),btn=document.getElementById('sendBtn');
 document.querySelectorAll('input[name="kind"]').forEach(r=>r.addEventListener('change',()=>{const isOther=document.querySelector('input[name="kind"]:checked')?.value==='طلب بعنوان آخر';otherBox.classList.toggle('hidden',!isOther);details.required=isOther;if(!isOther)details.value='';}));
