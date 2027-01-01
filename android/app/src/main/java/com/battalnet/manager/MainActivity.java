@@ -33,6 +33,7 @@ public class MainActivity extends Activity {
         createChannel();
         askPermission();
         webView=new WebView(this);
+        webView.setBackgroundColor(Color.rgb(8,9,9));
         if (Build.VERSION.SDK_INT >= 26) {
             webView.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, true);
         }
