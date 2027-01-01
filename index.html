@@ -888,10 +888,15 @@ if(localStorage.getItem(REMINDER_LEGACY_MIGRATION_KEY)!=='1'){
  localStorage.setItem(REMINDER_LEGACY_MIGRATION_KEY,'1');
 }
 function subscriberReminderDueDate(s){
- const stored=s&&s.nextDueDate?new Date(s.nextDueDate):null;
- if(stored&&!isNaN(stored))return stored;
+ // الفاتورة الأخيرة هي المرجع الفعلي للاستحقاق؛ لا نسمح لتاريخ nextDueDate قديم/مستقبلي عالق بأن يجعل غير الدافع أخضر.
  const invoices=Array.isArray(s&&s.invoices)?s.invoices:[],latest=invoices.filter(x=>x&&x.date).slice().sort((a,b)=>new Date(b.date).getTime()-new Date(a.date).getTime())[0];
- if(latest){const saved=latest.paidThroughDate?new Date(latest.paidThroughDate):null;if(saved&&!isNaN(saved))return saved;const paidAt=new Date(latest.date);if(!isNaN(paidAt))return addMonthsClamped(paidAt,Math.max(1,Number(latest.paidMonths)||1));}
+ if(latest){
+  const saved=latest.paidThroughDate?new Date(latest.paidThroughDate):null;
+  if(saved&&!isNaN(saved))return saved;
+  const paidAt=new Date(latest.date);
+  if(!isNaN(paidAt))return addMonthsClamped(paidAt,Math.max(1,Number(latest.paidMonths)||1));
+ }
+ // إذا لم توجد دفعة مسجلة، يكون الاستحقاق في اليوم 30 من الشهر الحالي (آخر يوم متاح في الأشهر الأقصر).
  const now=new Date(),lastDay=new Date(now.getFullYear(),now.getMonth()+1,0).getDate();
  return new Date(now.getFullYear(),now.getMonth(),Math.min(30,lastDay));
 }
@@ -899,8 +904,7 @@ function subscriberReminderColorState(s){
  const now=new Date(),paidAt=subscriberReminderPaidAt(s),due=subscriberReminderDueDate(s);
  // أي دفعة حديثة تبقى صفراء لمدة 10 أيام، حتى لو كان موعد الاستحقاق قد حان.
  if(paidAt){const paidTime=new Date(paidAt).getTime(),age=now.getTime()-paidTime;if(Number.isFinite(paidTime)&&age>=0&&age<10*24*60*60*1000)return 'recent-paid';}
- // المشترك الذي لم يسجل أي دفعة ويملك حالة تذكير قديمة يبقى أحمر ولا يتحول للأخضر بسبب nextDueDate قديم/غير مضبوط.
- if(s&&s.active!==false&&s.reminderLegacyRed&&!paidAt)return 'due';
+ // الحالة الحمراء تعتمد على موعد الاستحقاق الفعلي، وليس على علم قديم أو تاريخ nextDueDate غير موثوق.
  if(due&&!isNaN(due)&&now>=due)return 'due';
  return 'not-due';
 }
