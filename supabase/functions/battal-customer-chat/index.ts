@@ -12,7 +12,11 @@ function reply(status: number, body: Record<string, unknown>) {
   return new Response(JSON.stringify(body), { status, headers: corsHeaders });
 }
 function digits(value: unknown) {
-  return String(value ?? "").replace(/[٠-٩۰-۹]/g, (d) => String("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹".indexOf(d) % 10)).replace(/[^0-9]/g, "");
+  let phone = String(value ?? "").replace(/[٠-٩۰-۹]/g, (d) => String("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹".indexOf(d) % 10)).replace(/[^0-9]/g, "");
+  // Treat Syrian local and international formats as the same number.
+  if (phone.startsWith("00963")) phone = "0" + phone.slice(5);
+  else if (phone.startsWith("963")) phone = "0" + phone.slice(3);
+  return phone;
 }
 async function sha256(value: string) {
   const bytes = new TextEncoder().encode(value);
