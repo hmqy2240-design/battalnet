@@ -1487,9 +1487,11 @@ async function openAdminConversations(){
 }
 function closeAdminConversations(){const modal=document.getElementById('adminConversationsModal');if(modal)modal.style.display='none'}
 async function openAdminConversation(id){
- adminActiveConversation=id;renderAdminConversationList();
- const row=adminConversationRows.find(x=>x.id===id);document.getElementById('adminChatTitle').textContent=(row?.subscriber_name||'محادثة المشترك')+' — '+(row?.subscriber_phone||row?.subscriber_id||'');
- const input=document.getElementById('adminChatInput'),send=document.getElementById('adminChatSend');if(input)input.disabled=false;if(send)send.disabled=false;
+ adminActiveConversation=id;renderAdminConversationList();adminChatStatus('جارٍ فتح المحادثة…');
+ const row=adminConversationRows.find(x=>x.id===id);
+ const title=document.getElementById('adminChatTitle');if(title)title.textContent=(row?.subscriber_name||'محادثة المشترك')+' — '+(row?.subscriber_phone||row?.subscriber_id||'');
+ const input=document.getElementById('adminChatInput'),send=document.getElementById('adminChatSend'),del=document.getElementById('adminChatDeleteBtn');
+ if(input)input.disabled=false;if(send)send.disabled=false;if(del)del.disabled=false;
  await loadAdminConversationMessages(id);
 }
 async function loadAdminConversationMessages(id){
@@ -1502,6 +1504,22 @@ async function loadAdminConversationMessages(id){
   const unreadIds=(data||[]).filter(m=>m.sender==='customer'&&!m.read_at).map(m=>m.id);
   if(unreadIds.length){const now=new Date().toISOString();const mark=await cloudClient.from('battal_messages').update({read_at:now}).in('id',unreadIds).eq('owner_id',cloudUser.id);if(mark.error)throw mark.error;await cloudClient.from('battal_conversations').update({unread_count:0}).eq('id',id).eq('owner_id',cloudUser.id);await loadAdminConversations()}
  }catch(e){box.innerHTML='<p class="bn-chat-empty">تعذّر تحميل الرسائل: '+esc(e.message)+'</p>';adminChatStatus('تعذّر تحميل الرسائل.',true)}
+}
+async function deleteAdminConversation(){
+ const id=adminActiveConversation;if(!id||!cloudClient||!cloudUser)return;
+ const row=adminConversationRows.find(x=>x.id===id);
+ if(!confirm('سيتم حذف المحادثة وجميع رسائلها من الطرفين نهائياً. هل تريد المتابعة؟'))return;
+ const btn=document.getElementById('adminChatDeleteBtn');if(btn)btn.disabled=true;
+ try{
+  const {data,error}=await cloudClient.rpc('battal_admin_delete_conversation',{p_conversation_id:id});
+  if(error)throw error;
+  if(data!==true)throw new Error('لم يتم العثور على المحادثة أو لا تملك صلاحية حذفها.');
+  adminActiveConversation=null;
+  const title=document.getElementById('adminChatTitle');if(title)title.textContent='اختر محادثة لعرض الرسائل';
+  const box=document.getElementById('adminChatMessages');if(box)box.innerHTML='<p class="bn-chat-empty">تم حذف المحادثة من الطرفين.</p>';
+  const input=document.getElementById('adminChatInput'),send=document.getElementById('adminChatSend');if(input){input.value='';input.disabled=true}if(send)send.disabled=true;
+  await loadAdminConversations();adminChatStatus('تم حذف المحادثة ورسائلها من الطرفين.');
+ }catch(e){adminChatStatus('تعذّر حذف المحادثة: '+(e.message||'خطأ غير معروف'),true);if(btn)btn.disabled=false}
 }
 async function sendAdminChatMessage(event){
  event.preventDefault();if(adminChatBusy||!adminActiveConversation||!cloudClient||!cloudUser)return;
@@ -1581,7 +1599,7 @@ function closeComplaints(){const m=document.getElementById('complaintsModal');if
   <div class="bn-chat-head"><div><h2>📧 محادثات المشتركين</h2><p>محادثات خاصة بين المشترك والمدير، مرتبة بالأحدث أولاً.</p></div><button type="button" onclick="closeAdminConversations()">إغلاق ✕</button></div>
   <div class="bn-chat-layout">
    <aside class="bn-chat-list"><div class="bn-chat-list-tools"><input id="adminConversationSearch" type="search" placeholder="ابحث باسم المشترك أو رقمه…" oninput="renderAdminConversationList()"><button type="button" onclick="loadAdminConversations()">تحديث</button></div><div id="adminConversationList" class="bn-chat-conversations">جارٍ تحميل المحادثات…</div></aside>
-   <section class="bn-chat-thread"><div id="adminChatTitle" class="bn-chat-title">اختر محادثة لعرض الرسائل</div><div id="adminChatMessages" class="bn-chat-messages"><p class="bn-chat-empty">ستظهر الرسائل هنا.</p></div><form id="adminChatForm" class="bn-chat-compose" onsubmit="sendAdminChatMessage(event)"><input id="adminChatInput" maxlength="4000" autocomplete="off" placeholder="اكتب رسالتك للمشترك…" disabled><button id="adminChatSend" type="submit" disabled>إرسال</button></form></section>
+   <section class="bn-chat-thread"><div class="bn-chat-title"><span id="adminChatTitle">اختر محادثة لعرض الرسائل</span><button type="button" id="adminChatDeleteBtn" onclick="deleteAdminConversation()" disabled style="float:left;border:1px solid #a55;border-radius:8px;padding:6px 10px;background:#572020;color:#fff;cursor:pointer">🗑️ حذف المحادثة</button></div><div id="adminChatMessages" class="bn-chat-messages"><p class="bn-chat-empty">ستظهر الرسائل هنا.</p></div><form id="adminChatForm" class="bn-chat-compose" onsubmit="sendAdminChatMessage(event)"><input id="adminChatInput" maxlength="4000" autocomplete="off" placeholder="اكتب رسالتك للمشترك…" disabled><button id="adminChatSend" type="submit" disabled>إرسال</button></form></section>
   </div>
   <p id="adminChatStatus" class="bn-chat-status" role="status" aria-live="polite"></p>
  </div>
