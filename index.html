@@ -1377,7 +1377,7 @@ document.getElementById('loginTitle').textContent='أهلاً وسهلاً بك 
 document.getElementById('loginHint').textContent='يسعدنا وجودك معنا · أدخل بيانات الدخول للمتابعة.';
 document.getElementById('loginBtn').textContent='تسجيل الدخول';
 document.getElementById('loginPass').addEventListener('keydown',e=>{if(e.key==='Enter')loginAction()});
-rateLabel();applyOfficialSpeedPrices();ensureSubscriberStartDates();render();refreshMarketRate();setInterval(refreshMarketRate,15*60*1000);/* استعادة جلسة الدخول السحابية عند إعادة فتح التطبيق. */restoreCloudSession();setInterval(()=>{if(document.visibilityState==='visible'){processExpiredOffers();render();resumeCloudAfterBackground()}},60000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){processExpiredOffers();render();if(Date.now()-lastRateRefreshAt>5*60*1000)refreshMarketRate()}});
+rateLabel();applyOfficialSpeedPrices();ensureSubscriberStartDates();render();refreshMarketRate();setInterval(refreshMarketRate,15*60*1000);/* استعادة جلسة الدخول السحابية عند إعادة فتح التطبيق. */restoreCloudSession();setInterval(()=>{if(document.visibilityState==='visible'){processExpiredOffers();resumeCloudAfterBackground()}},60000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){processExpiredOffers();if(Date.now()-lastRateRefreshAt>5*60*1000)refreshMarketRate()}});
 
 // ===== نظام شكاوى المشتركين V110 =====
 const COMPLAINT_TYPES=['طلب صيانة','طلب تغيير كلمة السر','طلب سبب ضعف النت','طلب بعنوان آخر','مشكلة بالراوتر','تغيير كلمة المرور','أخرى'];
