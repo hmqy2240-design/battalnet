@@ -3,7 +3,7 @@
  * Adds Web Push notification display and notification-click navigation.
  */
 const CACHE='battal-net-v108-pwa-v3';
-const SHELL=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./apple-touch-icon.png','./complaints.html','./complaints.webmanifest'];
+const SHELL=['./','./index.html','./manifest.webmanifest','./notification-bn-wifi.svg','./notification-bn-wifi.svg','./apple-touch-icon.png','./notification-bn-wifi.svg','./complaints.html','./complaints.webmanifest'];
 
 self.addEventListener('install',event=>{
   event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL)).then(()=>self.skipWaiting()));
