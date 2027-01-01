@@ -932,9 +932,9 @@ function restoreNormalPlan(s){if(!s||s.planType!=='offer')return false;s.speed=s
 function processExpiredOffers(){let changed=false;const today=new Date();subs.forEach(s=>{if(s.planType==='offer'&&today>=offerEndDate(s))changed=restoreNormalPlan(s)||changed});if(changed)persist();return changed}
 function normalizeSubscriberPhone(value){
  const raw=String(value??'').trim().replace(/[٠-٩۰-۹]/g,ch=>String(ch.charCodeAt(0)>=0x06f0?ch.charCodeAt(0)-0x06f0:ch.charCodeAt(0)-0x0660));
- const compact=raw.replace(/[\\s().-]/g,'');
- if(/^(?:\\+963|00963|963)/.test(compact)){
-  const local=compact.replace(/^(?:\\+963|00963|963)/,'').replace(/^0+/,'').replace(/\\D/g,'');
+ const compact=raw.replace(/[\s().-]/g,'');
+ if(/^(?:\+963|00963|963)/.test(compact)){
+  const local=compact.replace(/^(?:\+963|00963|963)/,'').replace(/^0+/,'').replace(/\D/g,'');
   return local?'0'+local:'';
  }
  return compact;
