@@ -73,7 +73,7 @@ const SUPABASE_URL='https://qedanudqlitxjzmmsico.supabase.co';
 const SUPABASE_KEY='sb_publishable_rKNfoH2voaysXl6ylFLGMw_mmeRbsMB';
 const ownerFromLink=new URLSearchParams(location.search).get('owner');
 if(ownerFromLink){try{localStorage.setItem('battal_complaint_owner',ownerFromLink)}catch(e){}}
-const owner=ownerFromLink||(function(){try{return localStorage.getItem('battal_complaint_owner')}catch(e){return null}})();
+const owner=ownerFromLink||(function(){try{return localStorage.getItem('battal_complaint_owner')}catch(e){return null}})()||'4a638be6-05fd-4857-aa88-3c2e80d1b5a5';
 const ownerIsValid=!!owner&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(owner);
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(e=>console.warn('Complaint app service worker:',e)));}
 if(!window.supabase||!window.supabase.createClient){document.addEventListener('DOMContentLoaded',()=>{const m=document.getElementById('msg');if(m)m.textContent='تعذّر تحميل خدمة الاتصال. تأكد من الإنترنت ثم أعد فتح التطبيق.';});}
