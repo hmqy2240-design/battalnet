@@ -104,11 +104,17 @@ Deno.serve(async (req: Request) => {
 
     if (op === "login") {
       const phone = digits(input?.phone);
+      const routerAccount = String(input?.router_account ?? "")
+        .replace(/[٠-٩۰-۹]/g, (d) => String("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹".indexOf(d) % 10))
+        .trim();
       if (phone.length < 7 || phone.length > 20) {
         return reply(400, { ok: false, error: "invalid_phone" });
       }
+      if (!routerAccount || routerAccount.length > 40 || /[\u0000-\u001f]/.test(routerAccount)) {
+        return reply(400, { ok: false, error: "invalid_router_account" });
+      }
       const forwarded = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-      const attemptKey = await sha256(ownerId + "|phone|" + phone + "|" + forwarded);
+      const attemptKey = await sha256(ownerId + "|phone|" + phone + "|router|" + routerAccount + "|" + forwarded);
       const guard = await db.rpc("battal_portal_login_guard", { p_attempt_key: attemptKey });
       if (guard.error) throw guard.error;
       if (!guard.data) return reply(429, { ok: false, error: "too_many_attempts" });
@@ -117,8 +123,17 @@ Deno.serve(async (req: Request) => {
         .from("battal_workspace").select("subscribers").eq("owner_id", ownerId).maybeSingle();
       if (workspaceError) throw workspaceError;
       const subscribers = Array.isArray(workspace?.subscribers) ? workspace.subscribers : [];
-      const subscriber = subscribers.find((item: any) => digits(item?.phone) === phone);
-      const subscriberId = subscriber?.id ? String(subscriber.id) : "phone:" + phone;
+      // Router accounts may be shared by different people; the pair must identify one exact subscriber.
+      const matches = subscribers.filter((item: any) =>
+        digits(item?.phone) === phone && String(item?.routerAccount ?? "").trim() === routerAccount
+      );
+      if (!matches.length) return reply(401, { ok: false, error: "subscriber_not_found" });
+      if (matches.length !== 1) return reply(409, { ok: false, error: "ambiguous_subscriber" });
+      const subscriber = matches[0];
+      const subscriberId = subscriber?.id ? String(subscriber.id) : "";
+      if (!subscriberId || subscribers.filter((item: any) => String(item?.id ?? "") === subscriberId).length !== 1) {
+        return reply(409, { ok: false, error: "ambiguous_subscriber" });
+      }
       const subscriberName = subscriber?.name ? String(subscriber.name) : phone;
       const subscriberPhone = subscriber?.phone ? String(subscriber.phone) : phone;
 
