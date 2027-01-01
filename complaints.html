@@ -33,9 +33,8 @@
 <section id="portalChatPanel" class="portal-chat-panel hidden">
  <div class="portal-chat-head"><h2>📧 محادثات BATTAL NET</h2><button type="button" id="closePortalChatBtn">إغلاق</button></div>
  <form id="portalChatLogin" class="portal-chat-login">
-  <p>أدخل رقم المشترك أو حساب الراوتر ورقم الهاتف المسجل لدى بطال نت للتحقق من حسابك.</p>
-  <label class="field-label" for="portalSubscriberNumber">رقم المشترك أو حساب الراوتر</label><input id="portalSubscriberNumber" inputmode="numeric" autocomplete="off" maxlength="32" placeholder="رقم المشترك أو حساب الراوتر" required>
-  <label class="field-label" for="portalSubscriberPhone">رقم الهاتف المسجل</label><input id="portalSubscriberPhone" inputmode="tel" autocomplete="tel" maxlength="30" placeholder="09xxxxxxxx" required>
+  <p>أدخل رقم هاتفك فقط للانتقال إلى محادثتك مع المدير.</p>
+  <label class="field-label" for="portalSubscriberPhone">رقم الهاتف</label><input id="portalSubscriberPhone" inputmode="tel" autocomplete="tel" maxlength="30" placeholder="09xxxxxxxx" required>
   <button class="send" type="submit" id="portalChatLoginBtn">دخول إلى المحادثات</button>
  </form>
  <div id="portalChatThread" class="portal-chat-thread hidden">
@@ -107,10 +106,10 @@ async function portalChatLoad(){
 async function portalChatLogin(event){
  event.preventDefault();if(portalChatBusy)return;portalChatBusy=true;const button=document.getElementById('portalChatLoginBtn');button.disabled=true;button.textContent='جارٍ التحقق…';
  try{
-  const data=await portalChatRequest({op:'login',subscriber_number:document.getElementById('portalSubscriberNumber').value.trim(),phone:document.getElementById('portalSubscriberPhone').value.trim()});
+  const data=await portalChatRequest({op:'login',phone:document.getElementById('portalSubscriberPhone').value.trim()});
   portalChatToken=data.token;localStorage.setItem(portalChatStorageKey(),portalChatToken);portalChatLoginForm.classList.add('hidden');portalChatThread.classList.remove('hidden');document.getElementById('portalChatSubscriberName').textContent='مرحباً '+(data.subscriber?.name||'بك')+' · محادثتك مع المدير';portalChatSetStatus('تم التحقق من حسابك. يمكنك مراسلة المدير الآن.');await portalChatLoad();
   portalChatStartPolling();
- }catch(e){portalChatSetStatus(e.message==='credentials_not_matched'?'رقم المشترك أو الهاتف غير مطابق للبيانات المسجلة.':e.message==='too_many_attempts'?'محاولات كثيرة. انتظر 15 دقيقة ثم حاول مجدداً.':'تعذّر الدخول: '+e.message,true)}
+ }catch(e){portalChatSetStatus(e.message==='invalid_phone'?'يرجى إدخال رقم هاتف صحيح.':e.message==='too_many_attempts'?'محاولات كثيرة. انتظر 15 دقيقة ثم حاول مجدداً.':'تعذّر الدخول: '+e.message,true)}
  finally{portalChatBusy=false;button.disabled=false;button.textContent='دخول إلى المحادثات'}
 }
 async function portalChatSend(event){
