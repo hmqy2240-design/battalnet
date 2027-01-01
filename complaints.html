@@ -177,4 +177,27 @@ form.addEventListener('submit',async e=>{
  finally{btn.disabled=false;btn.textContent='إرسال الشكوى'}
 });
 loadTrackingStatus();
-</script></body></html>
+</script><script id="battalhelp-western-digits-v1">
+/* Display and accept Western digits throughout the app, including dynamically rendered content. */
+(function(){
+ const western=s=>String(s).replace(/[٠-٩۰-۹]/g,ch=>String(ch.charCodeAt(0)>=0x06f0?ch.charCodeAt(0)-0x06f0:ch.charCodeAt(0)-0x0660));
+ function normalize(root){
+  if(!root)return;
+  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+  const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
+  nodes.forEach(n=>{const v=western(n.nodeValue);if(v!==n.nodeValue)n.nodeValue=v});
+  if(root.nodeType===1){
+   ['placeholder','title','aria-label','value'].forEach(a=>{if(root.hasAttribute&&root.hasAttribute(a)){const v=western(root.getAttribute(a));if(v!==root.getAttribute(a))root.setAttribute(a,v)}});
+   if(root.matches&&root.matches('input,textarea')&&root.value){const v=western(root.value);if(v!==root.value)root.value=v}
+   if(root.querySelectorAll)root.querySelectorAll('input,textarea,[placeholder],[title],[aria-label]').forEach(el=>{
+    ['placeholder','title','aria-label','value'].forEach(a=>{if(el.hasAttribute(a)){const v=western(el.getAttribute(a));if(v!==el.getAttribute(a))el.setAttribute(a,v)}});
+    if((el.matches('input,textarea'))&&el.value){const v=western(el.value);if(v!==el.value)el.value=v}
+   });
+  }
+ }
+ document.addEventListener('input',e=>{const el=e.target;if(el&&/^(INPUT|TEXTAREA)$/.test(el.tagName)){const a=el.selectionStart,b=el.selectionEnd,v=western(el.value);if(v!==el.value){el.value=v;try{el.setSelectionRange(a,b)}catch{}}}},true);
+ const start=()=>{normalize(document.body);new MutationObserver(records=>records.forEach(r=>{if(r.type==='characterData')r.target.nodeValue=western(r.target.nodeValue);else r.addedNodes.forEach(n=>{if(n.nodeType===1||n.nodeType===3)normalize(n)})})).observe(document.body,{subtree:true,childList:true,characterData:true});};
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
+})();
+</script>
+</body></html>
