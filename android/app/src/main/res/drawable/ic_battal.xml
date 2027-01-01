@@ -2,13 +2,18 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <!-- Monochrome transparent notification mark: BN + Wi-Fi -->
+    <!-- Monochrome transparent notification mark: oversized tilted Wi-Fi behind BN -->
+    <path android:fillColor="#00000000" android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="5" android:strokeLineCap="round"
+        android:pathData="M8,82 C26,48 53,25 91,12"/>
+    <path android:fillColor="#00000000" android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="5" android:strokeLineCap="round"
+        android:pathData="M23,91 C39,63 61,44 94,32"/>
+    <path android:fillColor="#00000000" android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="5" android:strokeLineCap="round"
+        android:pathData="M40,98 C53,78 70,63 98,52"/>
     <path android:fillColor="#FFFFFFFF"
         android:pathData="M8,25h20c11,0 17,5 17,14 0,6 -3,10 -8,12 7,2 11,7 11,14 0,11 -8,18 -20,18H8zM19,37v10h8c4,0 6,-2 6,-5s-2,-5 -6,-5zM19,59v12h9c5,0 7,-2 7,-6s-2,-6 -7,-6z"/>
     <path android:fillColor="#FFFFFFFF"
         android:pathData="M51,25h12l18,31V25h12v58H82L63,52v31H51z"/>
-    <path android:fillColor="#00000000" android:strokeColor="#FFFFFFFF"
-        android:strokeWidth="4" android:strokeLineCap="round"
-        android:pathData="M80,18c8,-7 18,-7 26,0M84,27c6,-5 12,-5 18,0"/>
-    <path android:fillColor="#FFFFFFFF" android:pathData="M90,35a3.5,3.5 0,1 0,7 0a3.5,3.5 0,1 0,-7 0"/>
 </vector>
