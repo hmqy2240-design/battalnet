@@ -930,6 +930,15 @@ function offerEndDate(s){const raw=String(s.offerStartDate||s.startDateTime||loc
 function offerDaysRemaining(s){const end=offerEndDate(s),today=new Date();const a=new Date(today.getFullYear(),today.getMonth(),today.getDate()),b=new Date(end.getFullYear(),end.getMonth(),end.getDate());return Math.max(0,Math.ceil((b-a)/86400000))}
 function restoreNormalPlan(s){if(!s||s.planType!=='offer')return false;s.speed=s.baseSpeed||s.originalSpeed||s.speed;s.price=Number(s.basePrice??s.originalPrice??s.price);s.planType='normal';delete s.offerMonths;delete s.offerStartDate;delete s.offerEndDate;delete s.baseSpeed;delete s.basePrice;delete s.originalSpeed;delete s.originalPrice;return true}
 function processExpiredOffers(){let changed=false;const today=new Date();subs.forEach(s=>{if(s.planType==='offer'&&today>=offerEndDate(s))changed=restoreNormalPlan(s)||changed});if(changed)persist();return changed}
+function normalizeSubscriberPhone(value){
+ const raw=String(value??'').trim().replace(/[٠-٩۰-۹]/g,ch=>String(ch.charCodeAt(0)>=0x06f0?ch.charCodeAt(0)-0x06f0:ch.charCodeAt(0)-0x0660));
+ const compact=raw.replace(/[\\s().-]/g,'');
+ if(/^(?:\\+963|00963|963)/.test(compact)){
+  const local=compact.replace(/^(?:\\+963|00963|963)/,'').replace(/^0+/,'').replace(/\\D/g,'');
+  return local?'0'+local:'';
+ }
+ return compact;
+}
 function saveSub(e){
  e.preventDefault();
  const id=document.getElementById('editId').value,old=subs.find(x=>x.id===id),now=new Date();
@@ -939,7 +948,7 @@ function saveSub(e){
  const planType=document.getElementById('planType').value==='offer'?'offer':'normal';
  const typedSpeed=formatSpeedValue(document.getElementById('speed').value);
  const typedPrice=Math.max(0,Number(document.getElementById('price').value)||0);
- let s={...(old||{}),id:id||String(Date.now()),name:document.getElementById('name').value.trim(),phone:document.getElementById('phone').value.trim(),speed:typedSpeed,price:typedPrice,planType,routerAccount:document.getElementById('routerAccount').value.trim(),notes:document.getElementById('notes').value.trim(),startDateTime:startDate,active:old?old.active:true};
+ let s={...(old||{}),id:id||String(Date.now()),name:document.getElementById('name').value.trim(),phone:normalizeSubscriberPhone(document.getElementById('phone').value),speed:typedSpeed,price:typedPrice,planType,routerAccount:document.getElementById('routerAccount').value.trim(),notes:document.getElementById('notes').value.trim(),startDateTime:startDate,active:old?old.active:true};
  if(planType==='offer'){
    const months=Math.max(1,Math.min(36,Number(document.getElementById('offerMonths').value)||1));
    if(old&&old.planType==='offer'){s.baseSpeed=old.baseSpeed||old.originalSpeed;s.basePrice=Number(old.basePrice??old.originalPrice)}
@@ -1461,13 +1470,7 @@ async function loadAdminConversations(){
   const {data,error}=await cloudClient.from('battal_conversations').select('id,subscriber_id,subscriber_name,subscriber_phone,last_message_at,unread_count').eq('owner_id',cloudUser.id).order('last_message_at',{ascending:false}).limit(200);
   if(error)throw error;
   adminConversationRows=data||[];
-  const ids=adminConversationRows.map(x=>x.id);
-  if(ids.length){
-   const last=await cloudClient.from('battal_messages').select('conversation_id,body,sender,created_at').in('conversation_id',ids).eq('owner_id',cloudUser.id).order('created_at',{ascending:false});
-   if(last.error)throw last.error;
-   const map=new Map();(last.data||[]).forEach(m=>{if(!map.has(m.conversation_id))map.set(m.conversation_id,m)});
-   adminConversationRows.forEach(x=>x.lastMessage=map.get(x.id)||null);
-  }
+  // Conversation previews intentionally show no message body; details appear only after opening a conversation.
   renderAdminConversationList();
   const unread=adminConversationRows.reduce((n,x)=>n+Number(x.unread_count||0),0),badge=document.getElementById('adminConversationsCount');
   if(badge){badge.textContent=String(unread);badge.style.display=unread?'inline-flex':'none'}
@@ -1478,7 +1481,7 @@ function renderAdminConversationList(){
  const q=String(document.getElementById('adminConversationSearch')?.value||'').trim().toLowerCase();
  const rows=adminConversationRows.filter(x=>(String(x.subscriber_name||'')+' '+String(x.subscriber_phone||'')+' '+String(x.subscriber_id||'')).toLowerCase().includes(q));
  if(!rows.length){el.innerHTML='<p class="bn-chat-empty">لا توجد محادثات مطابقة حالياً.</p>';return}
- el.innerHTML=rows.map(x=>'<button type="button" class="bn-chat-item '+(x.id===adminActiveConversation?'active':'')+'" data-conversation-id="'+esc(x.id)+'"><b>'+esc(x.subscriber_name||'مشترك')+(Number(x.unread_count||0)?'<span class="bn-chat-unread">'+Number(x.unread_count)+'</span>':'')+'</b><small dir="ltr">'+esc(x.subscriber_phone||x.subscriber_id||'')+'</small><small>'+esc(x.lastMessage?.body||'لا توجد رسائل بعد')+'</small><small>'+esc(adminChatTime(x.last_message_at))+'</small></button>').join('');
+ el.innerHTML=rows.map(x=>{const displayName=String(x.subscriber_name||'').trim()||String(x.subscriber_phone||x.subscriber_id||'مشترك').trim();return '<button type="button" class="bn-chat-item '+(x.id===adminActiveConversation?'active':'')+'" data-conversation-id="'+esc(x.id)+'"><b>'+esc(displayName)+(Number(x.unread_count||0)?'<span class="bn-chat-unread">'+Number(x.unread_count)+'</span>':'')+'</b><small>'+esc(adminChatTime(x.last_message_at))+'</small></button>'}).join('');
  el.querySelectorAll('[data-conversation-id]').forEach(button=>button.addEventListener('click',()=>openAdminConversation(button.getAttribute('data-conversation-id'))));
 }
 async function openAdminConversations(){
@@ -1621,7 +1624,7 @@ function closeComplaints(){const m=document.getElementById('complaintsModal');if
 .bn-chat-list-tools{display:flex;gap:7px}.bn-chat-list-tools input,.bn-chat-compose input{min-width:0;flex:1;background:#080808;border:1px solid #6f5c36;border-radius:9px;padding:10px;color:#fff;font:inherit}
 .bn-chat-conversations{display:grid;gap:7px;margin-top:10px;max-height:58vh;overflow:auto}.bn-chat-item{width:100%;text-align:right;padding:11px;border:1px solid #4f432c;border-radius:10px;background:#1a1813;color:#f5ecd8;cursor:pointer}.bn-chat-item.active{border-color:#e0bf70;background:#2b2417}.bn-chat-item b{display:block;color:#f0d58f}.bn-chat-item small{display:block;color:#c9bd9e;margin-top:5px;line-height:1.5}.bn-chat-unread{float:left;background:#a52323;color:white;border-radius:20px;padding:2px 7px;font-size:11px}
 .bn-chat-title{display:flex;align-items:center;gap:10px;padding:7px 4px 12px;border-bottom:1px solid #594a2e;color:#f0d58f;font-weight:bold}.bn-chat-title #adminChatTitle{flex:1;min-width:0}.bn-chat-back,.bn-chat-delete{border:1px solid #80683b;border-radius:8px;padding:7px 10px;background:#282319;color:#f5e6c0;cursor:pointer;white-space:nowrap}.bn-chat-delete{border-color:#a55;background:#572020;color:#fff}.bn-chat-delete:disabled{opacity:.45}.bn-chat-back{display:none}.bn-chat-messages{display:flex;flex-direction:column;gap:9px;padding:12px 2px;max-height:50vh;min-height:320px;overflow:auto}.bn-chat-bubble{max-width:84%;padding:10px 12px;border:1px solid #5b4b2d;border-radius:13px;background:#211e17;align-self:flex-start;overflow-wrap:anywhere;white-space:pre-wrap}.bn-chat-bubble.admin{align-self:flex-end;background:#332a19;border-color:#a4864d}.bn-chat-bubble small{display:block;margin-top:6px;color:#b9aa85;font-size:10px}.bn-chat-compose{display:flex;gap:8px}.bn-chat-compose button{background:linear-gradient(120deg,#d9bd78,#967238);color:#17130a;font-weight:bold}.bn-chat-compose button:disabled,.bn-chat-compose input:disabled{opacity:.5}.bn-chat-empty,.bn-chat-status{color:#c9bd9e;text-align:center;font-size:13px}.bn-chat-status{min-height:18px}
-.bn-chat-shell.chat-open .bn-chat-layout{grid-template-columns:1fr}.bn-chat-shell.chat-open .bn-chat-list{display:none}.bn-chat-shell.chat-open .bn-chat-thread{display:block}.bn-chat-shell.chat-open .bn-chat-back{display:inline-block}.bn-chat-shell.chat-open .bn-chat-messages{min-height:360px;max-height:60vh}@media(max-width:700px){.bn-chat-layout{grid-template-columns:1fr;min-height:0}.bn-chat-conversations{max-height:65vh}.bn-chat-messages{min-height:230px;max-height:55vh}.bn-chat-head{flex-direction:column}.bn-chat-head button{align-self:flex-start}.bn-chat-title{flex-wrap:wrap}.bn-chat-shell.chat-open .bn-chat-messages{min-height:45vh;max-height:58vh}}
+.bn-chat-shell:not(.chat-open) .bn-chat-layout{grid-template-columns:1fr}.bn-chat-shell:not(.chat-open) .bn-chat-thread{display:none}.bn-chat-shell.chat-open .bn-chat-layout{grid-template-columns:1fr}.bn-chat-shell.chat-open .bn-chat-list{display:none}.bn-chat-shell.chat-open .bn-chat-thread{display:block}.bn-chat-shell.chat-open .bn-chat-back{display:inline-block}.bn-chat-shell.chat-open .bn-chat-messages{min-height:360px;max-height:60vh}@media(max-width:700px){.bn-chat-layout{grid-template-columns:1fr;min-height:0}.bn-chat-conversations{max-height:65vh}.bn-chat-messages{min-height:230px;max-height:55vh}.bn-chat-head{flex-direction:column}.bn-chat-head button{align-self:flex-start}.bn-chat-title{flex-wrap:wrap}.bn-chat-shell.chat-open .bn-chat-messages{min-height:45vh;max-height:58vh}}
 </style>
 <style>
 .complaint-groups{display:grid;grid-template-columns:1fr;gap:16px;margin-top:16px}
