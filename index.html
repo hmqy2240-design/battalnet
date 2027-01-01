@@ -374,7 +374,7 @@ style="display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight
 </div></div>
 <div class="modal" id="startCardModal"><div class="modalbox wide">
  <div class="modalhead"><h2>بطاقة بداية الاشتراك</h2><button onclick="closeStartCard()">إغلاق</button></div>
- <p class="muted" id="startCardDescription">معاينة بطاقة بداية الاشتراك. لن يُحفظ المشترك حتى تضغط اعتماد وحفظ.</p>
+ <p class="muted" id="startCardDescription">بطاقة بيانات الاشتراك القابلة للمشاركة. تحتوي على رقم الهاتف وحساب الراوتر فقط.</p>
  <div style="display:flex;justify-content:center;background:#090909;border:1px solid #9e8248;border-radius:14px;padding:10px;overflow:auto"><canvas id="startCardCanvas" width="1080" height="1480" style="width:min(100%,430px);height:auto;border-radius:10px"></canvas></div>
  <div class="formactions" style="flex-wrap:wrap">
   <button class="primary" id="approveNewSubscriberBtn" onclick="approvePendingSubscriber()">اعتماد وحفظ المشترك</button>
@@ -966,7 +966,7 @@ function showSubscriptionStartCard(s,isPending=false){
  setDirectWhatsAppNumberLink(document.getElementById('startCardWhatsAppBtn'),s.phone);
  document.getElementById('approveNewSubscriberBtn').style.display=isPending?'inline-flex':'none';
  document.getElementById('backEditPendingBtn').style.display=isPending?'inline-flex':'none';
- document.getElementById('startCardDescription').textContent=isPending?'راجع البطاقة أولاً. لن يُحفظ المشترك حتى تضغط اعتماد وحفظ.':'بطاقة بداية الاشتراك المحفوظة.';
+ document.getElementById('startCardDescription').textContent=isPending?'راجع البطاقة أولاً. لن يُحفظ المشترك حتى تضغط اعتماد وحفظ.':'بطاقة بيانات الاشتراك المحفوظة. يمكنك مشاركتها مع المشترك.';
  drawSubscriptionStartCard(s);
  document.getElementById('startCardModal').classList.add('open');
 }
@@ -992,30 +992,50 @@ function backToEditPendingSubscriber(){
  document.getElementById('modal').classList.add('open');
 }
 function drawSubscriptionStartCard(s){
- const c=document.getElementById('startCardCanvas'),ctx=c.getContext('2d'),W=c.width,H=c.height,dt=startCardDateTime(s);
- ctx.clearRect(0,0,W,H);ctx.fillStyle='#ffffff';ctx.fillRect(0,0,W,H);
- ctx.strokeStyle='#d5b15d';ctx.lineWidth=8;ctx.strokeRect(28,28,W-56,H-56);ctx.strokeStyle='rgba(214,180,94,.42)';ctx.lineWidth=2;ctx.strokeRect(48,48,W-96,H-96);
+ const c=document.getElementById('startCardCanvas'),ctx=c.getContext('2d'),W=c.width,H=c.height;
+ ctx.clearRect(0,0,W,H);
+ const bg=ctx.createLinearGradient(0,0,W,H);bg.addColorStop(0,'#080909');bg.addColorStop(.52,'#17150f');bg.addColorStop(1,'#080909');
+ ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+ ctx.strokeStyle='#c6a45b';ctx.lineWidth=8;ctx.strokeRect(28,28,W-56,H-56);
+ ctx.strokeStyle='rgba(214,180,94,.32)';ctx.lineWidth=2;ctx.strokeRect(50,50,W-100,H-100);
  const logo=document.querySelector('#loginScreen .logo-mark img');
- if(logo&&logo.complete&&logo.naturalWidth){ctx.save();ctx.globalAlpha=.07;ctx.beginPath();ctx.arc(W/2,H*.50,300,0,Math.PI*2);ctx.clip();ctx.drawImage(logo,W/2-300,H*.50-300,600,600);ctx.restore();ctx.save();ctx.beginPath();ctx.arc(W/2,255,142,0,Math.PI*2);ctx.clip();ctx.drawImage(logo,W/2-142,113,284,284);ctx.restore();ctx.strokeStyle='#d5b15d';ctx.lineWidth=5;ctx.beginPath();ctx.arc(W/2,255,148,0,Math.PI*2);ctx.stroke();}
- ctx.textAlign='center';ctx.direction='rtl';ctx.fillStyle='#8b6b2b';ctx.font='bold 66px Tahoma,Arial';ctx.fillText('BATTAL NET',W/2,475);
- ctx.fillStyle='#222222';ctx.font='bold 58px Tahoma,Arial';ctx.fillText('أهلاً وسهلاً بك في بطال نت',W/2,590);
- ctx.fillStyle='#d6b45e';ctx.font='bold 42px Tahoma,Arial';ctx.fillText('بطاقة بداية الاشتراك',W/2,685);
- const isOffer=s.planType==='offer';
- if(isOffer){ctx.fillStyle='#080909';ctx.strokeStyle='#e4c477';ctx.lineWidth=3;ctx.beginPath();ctx.roundRect(W/2-180,720,360,66,22);ctx.fill();ctx.stroke();ctx.fillStyle='#8b6b2b';ctx.font='bold 38px Tahoma,Arial';ctx.fillText('عرض خاص',W/2,766);}
- const dividerY=isOffer?815:745;ctx.strokeStyle='rgba(214,180,94,.8)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(150,dividerY);ctx.lineTo(W-150,dividerY);ctx.stroke();
- const rows=[['اسم المشترك',s.name||'—'],['سرعة الاشتراك',s.speed||'—'],['سعر الاشتراك','$'+Number(s.price||0).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:2})]];
- let y=dividerY+95;rows.forEach(([label,value])=>{ctx.textAlign='right';ctx.direction='rtl';ctx.fillStyle='#8b6b2b';ctx.font='bold 39px Tahoma,Arial';ctx.fillText(label,W-150,y);ctx.textAlign='left';ctx.direction='ltr';ctx.font='bold 42px Tahoma,Arial';ctx.fillStyle='#171717';ctx.fillText(String(value),150,y);y+=78;});
- ctx.textAlign='center';ctx.direction='rtl';ctx.fillStyle='#8b6b2b';ctx.font='bold 36px Tahoma,Arial';ctx.fillText('تاريخ ووقت البداية',W/2,1170);
- drawBottomDateTime(ctx,W,dt.date,dt.time,1250);
+ if(logo&&logo.complete&&logo.naturalWidth){
+  ctx.save();ctx.globalAlpha=.055;ctx.beginPath();ctx.arc(W/2,H*.54,330,0,Math.PI*2);ctx.clip();ctx.drawImage(logo,W/2-330,H*.54-330,660,660);ctx.restore();
+  ctx.save();ctx.beginPath();ctx.arc(W/2,270,150,0,Math.PI*2);ctx.clip();ctx.drawImage(logo,W/2-150,120,300,300);ctx.restore();
+  ctx.strokeStyle='#c6a45b';ctx.lineWidth=5;ctx.beginPath();ctx.arc(W/2,270,157,0,Math.PI*2);ctx.stroke();
+ }
+ ctx.textAlign='center';ctx.direction='rtl';
+ ctx.fillStyle='#e2c477';ctx.font='bold 64px Tahoma,Arial';ctx.fillText('BATTAL NET',W/2,510);
+ ctx.fillStyle='#f4ead1';ctx.font='bold 52px Tahoma,Arial';ctx.fillText('بطاقة بيانات اشتراكك',W/2,620);
+ ctx.fillStyle='#b9a36e';ctx.font='bold 31px Tahoma,Arial';ctx.fillText('احتفظ بهذه البطاقة لتسجيل الدخول إلى BATTAL HELP',W/2,700);
+ const fields=[
+  {label:'رقم الهاتف',value:String(s.phone||'غير مسجل')},
+  {label:'رقم حساب الراوتر',value:String(s.routerAccount||'غير مسجل')}
+ ];
+ let y=830;
+ fields.forEach((item,index)=>{
+  const boxY=y-78;
+  ctx.fillStyle='rgba(255,255,255,.045)';ctx.strokeStyle='rgba(198,164,91,.8)';ctx.lineWidth=3;
+  ctx.beginPath();ctx.roundRect(105,boxY,W-210,230,28);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#d9bb72';ctx.font='bold 39px Tahoma,Arial';ctx.textAlign='center';ctx.direction='rtl';ctx.fillText(item.label,W/2,y-15);
+  ctx.fillStyle='#fff8e8';ctx.font='bold 66px Tahoma,Arial';ctx.textAlign='center';ctx.direction='ltr';
+  let value=item.value;
+  while(ctx.measureText(value).width>W-290&&ctx.font.match(/(\\d+)px/)){const size=Number(ctx.font.match(/(\\d+)px/)[1]);ctx.font='bold '+Math.max(34,size-2)+'px Tahoma,Arial';}
+  ctx.fillText(value,W/2,y+83);
+  y+=300;
+ });
+ ctx.textAlign='center';ctx.direction='rtl';
+ ctx.fillStyle='#e4c477';ctx.font='bold 33px Tahoma,Arial';ctx.fillText('مهم جداً',W/2,1430);
+ ctx.fillStyle='#e8e1d1';ctx.font='bold 27px Tahoma,Arial';ctx.fillText('احتفظ بالرقمين ولا تشارك بياناتك مع الآخرين',W/2,1480-90);
+ ctx.fillStyle='#a99a78';ctx.font='24px Tahoma,Arial';ctx.fillText('BATTAL NET · بطّال نت',W/2,1480-42);
  c.toBlob(b=>{activeStartCardBlob=b},'image/png');
 }
-
 function downloadStartCardImage(){alert('تم إيقاف تنزيل البطاقة. استخدم زر مشاركة صورة البطاقة عبر واتساب.');}
 function openStartCardWhatsApp(){shareStartCardImage();}
 async function shareStartCardImage(){
  const c=document.getElementById('startCardCanvas'),blob=await new Promise(resolve=>c.toBlob(resolve,'image/png'));
  if(!blob){alert('تعذر تجهيز صورة البطاقة');return;}
- const title='بطاقة بداية الاشتراك',message='بطاقة بداية الاشتراك للمشترك: '+(activeStartCardSubscriber?.name||'')+' · رقم الهاتف: '+(activeStartCardSubscriber?.phone||'غير مسجل');
+ const title='بطاقة بيانات اشتراكك',message='بطاقة بيانات اشتراكك من BATTAL NET. احتفظ برقم الهاتف ورقم حساب الراوتر لتسجيل الدخول إلى BATTAL HELP.';
  if(window.AndroidShare&&typeof window.AndroidShare.shareImage==='function'){
   if(window.AndroidShare.shareImage(c.toDataURL('image/png').split(',')[1],'BATTAL-NET-Subscription-Start.png',title,message))return;
   alert('تعذرت مشاركة صورة البطاقة. حاول مرة أخرى.');return;
