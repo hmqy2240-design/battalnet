@@ -1478,7 +1478,8 @@ function renderAdminConversationList(){
  const q=String(document.getElementById('adminConversationSearch')?.value||'').trim().toLowerCase();
  const rows=adminConversationRows.filter(x=>(String(x.subscriber_name||'')+' '+String(x.subscriber_phone||'')+' '+String(x.subscriber_id||'')).toLowerCase().includes(q));
  if(!rows.length){el.innerHTML='<p class="bn-chat-empty">لا توجد محادثات مطابقة حالياً.</p>';return}
- el.innerHTML=rows.map(x=>'<button type="button" class="bn-chat-item '+(x.id===adminActiveConversation?'active':'')+'" onclick="openAdminConversation('+JSON.stringify(x.id)+')"><b>'+esc(x.subscriber_name||'مشترك')+(Number(x.unread_count||0)?'<span class="bn-chat-unread">'+Number(x.unread_count)+'</span>':'')+'</b><small dir="ltr">'+esc(x.subscriber_phone||x.subscriber_id||'')+'</small><small>'+esc(x.lastMessage?.body||'لا توجد رسائل بعد')+'</small><small>'+esc(adminChatTime(x.last_message_at))+'</small></button>').join('');
+ el.innerHTML=rows.map(x=>'<button type="button" class="bn-chat-item '+(x.id===adminActiveConversation?'active':'')+'" data-conversation-id="'+esc(x.id)+'"><b>'+esc(x.subscriber_name||'مشترك')+(Number(x.unread_count||0)?'<span class="bn-chat-unread">'+Number(x.unread_count)+'</span>':'')+'</b><small dir="ltr">'+esc(x.subscriber_phone||x.subscriber_id||'')+'</small><small>'+esc(x.lastMessage?.body||'لا توجد رسائل بعد')+'</small><small>'+esc(adminChatTime(x.last_message_at))+'</small></button>').join('');
+ el.querySelectorAll('[data-conversation-id]').forEach(button=>button.addEventListener('click',()=>openAdminConversation(button.getAttribute('data-conversation-id'))));
 }
 async function openAdminConversations(){
  const modal=document.getElementById('adminConversationsModal');if(!modal)return;modal.style.display='block';adminChatStatus('');
@@ -1486,7 +1487,15 @@ async function openAdminConversations(){
  if(!adminChatChannel&&cloudClient&&cloudUser){adminChatChannel=cloudClient.channel('battal-admin-chat-'+cloudUser.id).on('postgres_changes',{event:'*',schema:'public',table:'battal_messages',filter:'owner_id=eq.'+cloudUser.id},()=>{loadAdminConversations();if(adminActiveConversation)loadAdminConversationMessages(adminActiveConversation)}).subscribe()}
 }
 function closeAdminConversations(){const modal=document.getElementById('adminConversationsModal');if(modal)modal.style.display='none'}
+function backToAdminConversationList(){
+ const shell=document.querySelector('#adminConversationsModal .bn-chat-shell');if(shell)shell.classList.remove('chat-open');
+ adminActiveConversation=null;
+ const input=document.getElementById('adminChatInput'),send=document.getElementById('adminChatSend'),del=document.getElementById('adminChatDeleteBtn');
+ if(input){input.value='';input.disabled=true}if(send)send.disabled=true;if(del)del.disabled=true;
+ const title=document.getElementById('adminChatTitle');if(title)title.textContent='المحادثة';
+}
 async function openAdminConversation(id){
+ const shell=document.querySelector('#adminConversationsModal .bn-chat-shell');if(shell)shell.classList.add('chat-open');
  adminActiveConversation=id;renderAdminConversationList();adminChatStatus('جارٍ فتح المحادثة…');
  const row=adminConversationRows.find(x=>x.id===id);
  const title=document.getElementById('adminChatTitle');if(title)title.textContent=(row?.subscriber_name||'محادثة المشترك')+' — '+(row?.subscriber_phone||row?.subscriber_id||'');
@@ -1515,7 +1524,8 @@ async function deleteAdminConversation(){
   if(error)throw error;
   if(data!==true)throw new Error('لم يتم العثور على المحادثة أو لا تملك صلاحية حذفها.');
   adminActiveConversation=null;
-  const title=document.getElementById('adminChatTitle');if(title)title.textContent='اختر محادثة لعرض الرسائل';
+  const shell=document.querySelector('#adminConversationsModal .bn-chat-shell');if(shell)shell.classList.remove('chat-open');
+  const title=document.getElementById('adminChatTitle');if(title)title.textContent='المحادثة';
   const box=document.getElementById('adminChatMessages');if(box)box.innerHTML='<p class="bn-chat-empty">تم حذف المحادثة من الطرفين.</p>';
   const input=document.getElementById('adminChatInput'),send=document.getElementById('adminChatSend');if(input){input.value='';input.disabled=true}if(send)send.disabled=true;
   await loadAdminConversations();adminChatStatus('تم حذف المحادثة ورسائلها من الطرفين.');
@@ -1599,7 +1609,7 @@ function closeComplaints(){const m=document.getElementById('complaintsModal');if
   <div class="bn-chat-head"><div><h2>📧 محادثات المشتركين</h2><p>محادثات خاصة بين المشترك والمدير، مرتبة بالأحدث أولاً.</p></div><button type="button" onclick="closeAdminConversations()">إغلاق ✕</button></div>
   <div class="bn-chat-layout">
    <aside class="bn-chat-list"><div class="bn-chat-list-tools"><input id="adminConversationSearch" type="search" placeholder="ابحث باسم المشترك أو رقمه…" oninput="renderAdminConversationList()"><button type="button" onclick="loadAdminConversations()">تحديث</button></div><div id="adminConversationList" class="bn-chat-conversations">جارٍ تحميل المحادثات…</div></aside>
-   <section class="bn-chat-thread"><div class="bn-chat-title"><span id="adminChatTitle">اختر محادثة لعرض الرسائل</span><button type="button" id="adminChatDeleteBtn" onclick="deleteAdminConversation()" disabled style="float:left;border:1px solid #a55;border-radius:8px;padding:6px 10px;background:#572020;color:#fff;cursor:pointer">🗑️ حذف المحادثة</button></div><div id="adminChatMessages" class="bn-chat-messages"><p class="bn-chat-empty">ستظهر الرسائل هنا.</p></div><form id="adminChatForm" class="bn-chat-compose" onsubmit="sendAdminChatMessage(event)"><input id="adminChatInput" maxlength="4000" autocomplete="off" placeholder="اكتب رسالتك للمشترك…" disabled><button id="adminChatSend" type="submit" disabled>إرسال</button></form></section>
+   <section class="bn-chat-thread"><div class="bn-chat-title"><button type="button" class="bn-chat-back" onclick="backToAdminConversationList()">‹ المحادثات</button><span id="adminChatTitle">المحادثة</span><button type="button" id="adminChatDeleteBtn" onclick="deleteAdminConversation()" disabled class="bn-chat-delete">🗑️ حذف</button></div><div id="adminChatMessages" class="bn-chat-messages"><p class="bn-chat-empty">اختر مشتركاً لفتح المحادثة.</p></div><form id="adminChatForm" class="bn-chat-compose" onsubmit="sendAdminChatMessage(event)"><input id="adminChatInput" maxlength="4000" autocomplete="off" placeholder="اكتب رسالتك للمشترك…" disabled><button id="adminChatSend" type="submit" disabled>إرسال</button></form></section>
   </div>
   <p id="adminChatStatus" class="bn-chat-status" role="status" aria-live="polite"></p>
  </div>
@@ -1610,8 +1620,8 @@ function closeComplaints(){const m=document.getElementById('complaintsModal');if
 .bn-chat-layout{display:grid;grid-template-columns:minmax(230px,34%) 1fr;gap:12px;min-height:470px}.bn-chat-list,.bn-chat-thread{min-width:0;border:1px solid #6f5c36;border-radius:13px;background:#100f0d;padding:10px}
 .bn-chat-list-tools{display:flex;gap:7px}.bn-chat-list-tools input,.bn-chat-compose input{min-width:0;flex:1;background:#080808;border:1px solid #6f5c36;border-radius:9px;padding:10px;color:#fff;font:inherit}
 .bn-chat-conversations{display:grid;gap:7px;margin-top:10px;max-height:58vh;overflow:auto}.bn-chat-item{width:100%;text-align:right;padding:11px;border:1px solid #4f432c;border-radius:10px;background:#1a1813;color:#f5ecd8;cursor:pointer}.bn-chat-item.active{border-color:#e0bf70;background:#2b2417}.bn-chat-item b{display:block;color:#f0d58f}.bn-chat-item small{display:block;color:#c9bd9e;margin-top:5px;line-height:1.5}.bn-chat-unread{float:left;background:#a52323;color:white;border-radius:20px;padding:2px 7px;font-size:11px}
-.bn-chat-title{padding:7px 4px 12px;border-bottom:1px solid #594a2e;color:#f0d58f;font-weight:bold}.bn-chat-messages{display:flex;flex-direction:column;gap:9px;padding:12px 2px;max-height:50vh;min-height:320px;overflow:auto}.bn-chat-bubble{max-width:84%;padding:10px 12px;border:1px solid #5b4b2d;border-radius:13px;background:#211e17;align-self:flex-start;overflow-wrap:anywhere;white-space:pre-wrap}.bn-chat-bubble.admin{align-self:flex-end;background:#332a19;border-color:#a4864d}.bn-chat-bubble small{display:block;margin-top:6px;color:#b9aa85;font-size:10px}.bn-chat-compose{display:flex;gap:8px}.bn-chat-compose button{background:linear-gradient(120deg,#d9bd78,#967238);color:#17130a;font-weight:bold}.bn-chat-compose button:disabled,.bn-chat-compose input:disabled{opacity:.5}.bn-chat-empty,.bn-chat-status{color:#c9bd9e;text-align:center;font-size:13px}.bn-chat-status{min-height:18px}
-@media(max-width:700px){.bn-chat-layout{grid-template-columns:1fr;min-height:0}.bn-chat-conversations{max-height:210px}.bn-chat-messages{min-height:230px;max-height:42vh}.bn-chat-head{flex-direction:column}.bn-chat-head button{align-self:flex-start}}
+.bn-chat-title{display:flex;align-items:center;gap:10px;padding:7px 4px 12px;border-bottom:1px solid #594a2e;color:#f0d58f;font-weight:bold}.bn-chat-title #adminChatTitle{flex:1;min-width:0}.bn-chat-back,.bn-chat-delete{border:1px solid #80683b;border-radius:8px;padding:7px 10px;background:#282319;color:#f5e6c0;cursor:pointer;white-space:nowrap}.bn-chat-delete{border-color:#a55;background:#572020;color:#fff}.bn-chat-delete:disabled{opacity:.45}.bn-chat-back{display:none}.bn-chat-messages{display:flex;flex-direction:column;gap:9px;padding:12px 2px;max-height:50vh;min-height:320px;overflow:auto}.bn-chat-bubble{max-width:84%;padding:10px 12px;border:1px solid #5b4b2d;border-radius:13px;background:#211e17;align-self:flex-start;overflow-wrap:anywhere;white-space:pre-wrap}.bn-chat-bubble.admin{align-self:flex-end;background:#332a19;border-color:#a4864d}.bn-chat-bubble small{display:block;margin-top:6px;color:#b9aa85;font-size:10px}.bn-chat-compose{display:flex;gap:8px}.bn-chat-compose button{background:linear-gradient(120deg,#d9bd78,#967238);color:#17130a;font-weight:bold}.bn-chat-compose button:disabled,.bn-chat-compose input:disabled{opacity:.5}.bn-chat-empty,.bn-chat-status{color:#c9bd9e;text-align:center;font-size:13px}.bn-chat-status{min-height:18px}
+.bn-chat-shell.chat-open .bn-chat-layout{grid-template-columns:1fr}.bn-chat-shell.chat-open .bn-chat-list{display:none}.bn-chat-shell.chat-open .bn-chat-thread{display:block}.bn-chat-shell.chat-open .bn-chat-back{display:inline-block}.bn-chat-shell.chat-open .bn-chat-messages{min-height:360px;max-height:60vh}@media(max-width:700px){.bn-chat-layout{grid-template-columns:1fr;min-height:0}.bn-chat-conversations{max-height:65vh}.bn-chat-messages{min-height:230px;max-height:55vh}.bn-chat-head{flex-direction:column}.bn-chat-head button{align-self:flex-start}.bn-chat-title{flex-wrap:wrap}.bn-chat-shell.chat-open .bn-chat-messages{min-height:45vh;max-height:58vh}}
 </style>
 <style>
 .complaint-groups{display:grid;grid-template-columns:1fr;gap:16px;margin-top:16px}
