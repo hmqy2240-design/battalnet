@@ -1012,7 +1012,7 @@ function drawSubscriptionStartCard(s){
   {label:'رقم الهاتف',value:String(s.phone||'غير مسجل')},
   {label:'رقم حساب الراوتر',value:String(s.routerAccount||'غير مسجل')}
  ];
- let y=830;
+ let y=780;
  fields.forEach((item,index)=>{
   const boxY=y-78;
   ctx.fillStyle='rgba(255,255,255,.045)';ctx.strokeStyle='rgba(198,164,91,.8)';ctx.lineWidth=3;
@@ -1022,12 +1022,12 @@ function drawSubscriptionStartCard(s){
   let value=item.value;
   while(ctx.measureText(value).width>W-290&&ctx.font.match(/(\\d+)px/)){const size=Number(ctx.font.match(/(\\d+)px/)[1]);ctx.font='bold '+Math.max(34,size-2)+'px Tahoma,Arial';}
   ctx.fillText(value,W/2,y+83);
-  y+=300;
+  y+=260;
  });
  ctx.textAlign='center';ctx.direction='rtl';
- ctx.fillStyle='#e4c477';ctx.font='bold 33px Tahoma,Arial';ctx.fillText('مهم جداً',W/2,1430);
- ctx.fillStyle='#e8e1d1';ctx.font='bold 27px Tahoma,Arial';ctx.fillText('احتفظ بالرقمين ولا تشارك بياناتك مع الآخرين',W/2,1480-90);
- ctx.fillStyle='#a99a78';ctx.font='24px Tahoma,Arial';ctx.fillText('BATTAL NET · بطّال نت',W/2,1480-42);
+ ctx.fillStyle='#e4c477';ctx.font='bold 33px Tahoma,Arial';ctx.fillText('مهم جداً',W/2,1295);
+ ctx.fillStyle='#e8e1d1';ctx.font='bold 27px Tahoma,Arial';ctx.fillText('احتفظ بالرقمين ولا تشارك بياناتك مع الآخرين',W/2,1350);
+ ctx.fillStyle='#a99a78';ctx.font='24px Tahoma,Arial';ctx.fillText('BATTAL NET · بطّال نت',W/2,1410);
  c.toBlob(b=>{activeStartCardBlob=b},'image/png');
 }
 function downloadStartCardImage(){alert('تم إيقاف تنزيل البطاقة. استخدم زر مشاركة صورة البطاقة عبر واتساب.');}
