@@ -1028,7 +1028,7 @@ function drawSubscriptionStartCard(s){
  ctx.fillStyle='#e4c477';ctx.font='bold 33px Tahoma,Arial';ctx.fillText('مهم جداً',W/2,1245);
  ctx.fillStyle='#b9a36e';ctx.font='bold 31px Tahoma,Arial';ctx.fillText('احتفظ بهذه البطاقة لتسجيل الدخول إلى BATTAL HELP',W/2,1330);
  ctx.fillStyle='#e8e1d1';ctx.font='bold 27px Tahoma,Arial';ctx.fillText('احتفظ بالرقمين ولا تشارك بياناتك مع الآخرين',W/2,1390);
- ctx.fillStyle='#a99a78';ctx.font='24px Tahoma,Arial';ctx.fillText('BATTAL NET · بطّال نت',W/2,1445);
+ // تم حذف اسم BATTAL NET العربي والإنجليزي من أسفل صورة بطاقة المشترك بناءً على طلب المستخدم.
  c.toBlob(b=>{activeStartCardBlob=b},'image/png');
 }
 function downloadStartCardImage(){alert('تم إيقاف تنزيل البطاقة. استخدم زر مشاركة صورة البطاقة عبر واتساب.');}
