@@ -74,6 +74,16 @@ public class MainActivity extends Activity {
                     v.evaluateJavascript("if(window.BattalNetSetFcmToken){window.BattalNetSetFcmToken("+quoted+");}", null);
                 });
             }
+            @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail detail) {
+                // Recover if Android WebView's renderer exits and leaves a black surface.
+                if (v == webView) {
+                    webView = null;
+                    try { v.destroy(); } catch (Exception ignored) {}
+                    recreate();
+                    return true;
+                }
+                return false;
+            }
             @Override public void onReceivedSslError(WebView v,SslErrorHandler h,android.net.http.SslError e){h.cancel();}
         });
         if(state!=null) webView.restoreState(state); else webView.loadUrl(HOME);
